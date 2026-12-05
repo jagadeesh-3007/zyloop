@@ -673,3 +673,384 @@
     injectSettingsProItems();
   }, 2200);
 })();
+
+
+// =========================================================================
+// 9) CHAT SHARED MEDIA & LINKS GALLERY (DM HEADER BUTTON + FULL GRID)
+// =========================================================================
+(function () {
+  function getCurUser() {
+    return (typeof currentUser !== "undefined" && currentUser) ? currentUser : "@jagadeesh";
+  }
+
+  function openChatSharedMediaModal(targetUser) {
+    const peer = targetUser || (typeof currentChatUser !== "undefined" ? currentChatUser : "");
+    if (!peer) return;
+
+    const msgs = (typeof chats !== "undefined" && Array.isArray(chats[peer])) ? chats[peer] : [];
+    const photos = msgs
+      .filter((m) => (m.text || "").includes("[DM_PHOTO]"))
+      .map((m) => m.text.split("[DM_PHOTO]")[1].trim());
+    const links = msgs
+      .filter((m) => !(m.text || "").includes("[DM_PHOTO]") && /(https?:\/\/|Shared @)/i.test(m.text || ""))
+      .map((m) => m.text);
+
+    let modal = document.getElementById("zyloopSharedMediaModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "zyloopSharedMediaModal";
+      modal.style.cssText = "position:fixed; inset:0; background:#000000; z-index:9999; display:flex; flex-direction:column; overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid #1f1f1f; position:sticky; top:0; background:#000;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button id="closeSharedMediaBtn" style="background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer;">←</button>
+          <div>
+            <strong style="font-size:15.5px; color:#fff; display:block;">Shared Media & Links</strong>
+            <span style="font-size:11.5px; color:#8e8e93;">Chat with ${peer}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:12px 14px 8px; font-size:12px; color:#a8a8a8; font-weight:700; letter-spacing:0.5px;">
+        PHOTOS (${photos.length})
+      </div>
+      ${photos.length === 0
+        ? `<div style="text-align:center; padding:26px 14px; color:#666; font-size:13px; border-bottom:1px solid #161616;">No photos shared with ${peer} yet.</div>`
+        : `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px; padding-bottom:12px; border-bottom:1px solid #161616;">
+            ${photos.map((src) => `<img src="${src}" style="width:100%; aspect-ratio:1/1; object-fit:cover; display:block;">`).join("")}
+          </div>`
+      }
+
+      <div style="padding:14px 14px 8px; font-size:12px; color:#a8a8a8; font-weight:700; letter-spacing:0.5px;">
+        SHARED POSTS & LINKS (${links.length})
+      </div>
+      <div style="padding:0 14px 24px;">
+        ${links.length === 0
+          ? `<div style="text-align:center; padding:22px 0; color:#666; font-size:13px;">No links or posts shared yet.</div>`
+          : links.map((txt) => `
+              <div style="background:#141418; border:1px solid #26262c; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px; color:#38bdf8; word-break:break-word;">
+                🔗 ${txt}
+              </div>
+            `).join("")
+        }
+      </div>
+    `;
+
+    modal.style.display = "flex";
+    document.getElementById("closeSharedMediaBtn").onclick = () => {
+      modal.style.display = "none";
+    };
+  }
+
+  function ensureSharedMediaHeaderBtn() {
+    const nameEl = (typeof activeChatName !== "undefined" && activeChatName)
+      ? activeChatName
+      : document.getElementById("activeChatName");
+    if (!nameEl || !nameEl.parentNode || document.getElementById("zyloopSharedMediaBtn")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "zyloopSharedMediaBtn";
+    btn.type = "button";
+    btn.textContent = "🖼️ Media";
+    btn.style.cssText = "background:#1c1c1e; border:1px solid #363636; color:#fff; padding:3px 9px; border-radius:10px; font-size:10.5px; font-weight:600; cursor:pointer; margin-left:6px;";
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openChatSharedMediaModal();
+    };
+    nameEl.parentNode.appendChild(btn);
+  }
+
+  if (typeof openChatRoom === "function") {
+    const origOpenRoom = openChatRoom;
+    openChatRoom = function () {
+      origOpenRoom.apply(this, arguments);
+      setTimeout(ensureSharedMediaHeaderBtn, 50);
+    };
+  }
+  setInterval(ensureSharedMediaHeaderBtn, 1200);
+
+  // =========================================================================
+  // 10) ACCOUNT STATUS & REQUEST VERIFICATION (☑️) IN PROFILE ☰ MENU
+  // =========================================================================
+  function openAccountStatusModal() {
+    const me = getCurUser();
+    let modal = document.getElementById("zyloopAccountStatusModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "zyloopAccountStatusModal";
+      modal.style.cssText = "position:fixed; inset:0; background:#000000; z-index:9999; display:flex; flex-direction:column; overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid #1f1f1f;">
+        <button id="closeAccStatusBtn" style="background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer;">←</button>
+        <strong style="font-size:16px; color:#fff;">Account status</strong>
+      </div>
+
+      <div style="text-align:center; padding:24px 18px 16px;">
+        <div style="width:64px; height:64px; border-radius:50%; background:#052e16; border:2px solid #22c55e; color:#4ade80; font-size:28px; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">✓</div>
+        <strong style="font-size:17px; color:#fff; display:block;">${me}</strong>
+        <p style="font-size:13px; color:#a8a8a8; margin-top:6px; line-height:1.4;">Your account is in good standing. You haven't posted anything that goes against our Community Guidelines.</p>
+      </div>
+
+      <div style="padding:8px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div style="background:#141418; border:1px solid #26262c; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:13.5px; color:#fff; display:block;">Removed content</strong>
+            <span style="font-size:12px; color:#8e8e93;">No posts or loops removed</span>
+          </div>
+          <span style="color:#22c55e; font-weight:700;">✅</span>
+        </div>
+
+        <div style="background:#141418; border:1px solid #26262c; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:13.5px; color:#fff; display:block;">What can be recommended</strong>
+            <span style="font-size:12px; color:#8e8e93;">Eligible for Explore & Reels</span>
+          </div>
+          <span style="color:#22c55e; font-weight:700;">✅</span>
+        </div>
+
+        <div style="background:#141418; border:1px solid #26262c; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:13.5px; color:#fff; display:block;">Features you can use</strong>
+            <span style="font-size:12px; color:#8e8e93;">Live, Polls, Reels & DMs unlocked</span>
+          </div>
+          <span style="color:#22c55e; font-weight:700;">✅</span>
+        </div>
+      </div>
+    `;
+
+    modal.style.display = "flex";
+    document.getElementById("closeAccStatusBtn").onclick = () => {
+      modal.style.display = "none";
+    };
+  }
+
+  function openRequestVerificationModal() {
+    const me = getCurUser();
+    let modal = document.getElementById("zyloopVerifyReqModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "zyloopVerifyReqModal";
+      modal.style.cssText = "position:fixed; inset:0; background:#000000; z-index:9999; display:flex; flex-direction:column; overflow-y:auto;";
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid #1f1f1f;">
+        <button id="closeVerifyReqBtn" style="background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer;">←</button>
+        <strong style="font-size:16px; color:#fff;">Request verification</strong>
+      </div>
+
+      <div style="padding:18px 16px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:16px; color:#fff;">Apply for ZYLOOP Verified</strong>
+          <span style="font-size:16px;">☑️</span>
+        </div>
+        <p style="font-size:12.5px; color:#a8a8a8; line-height:1.4; margin-bottom:18px;">A verified badge next to your username confirms this is an authentic creator or public figure account.</p>
+
+        <div style="font-size:12px; color:#8e8e93; font-weight:600; margin-bottom:6px;">Step 1: Confirm authenticity</div>
+        <input id="verUsernameInp" type="text" value="${me}" readonly style="width:100%; background:#141418; border:1px solid #2c2c32; border-radius:10px; padding:10px 12px; color:#8e8e93; font-size:16px; margin-bottom:10px;">
+        <input id="verFullNameInp" type="text" placeholder="Full legal name (e.g., Jagadeesh E)" style="width:100%; background:#141418; border:1px solid #2c2c32; border-radius:10px; padding:10px 12px; color:#fff; font-size:16px; margin-bottom:16px;">
+
+        <div style="font-size:12px; color:#8e8e93; font-weight:600; margin-bottom:6px;">Step 2: Select category</div>
+        <select id="verCategorySel" style="width:100%; background:#141418; border:1px solid #2c2c32; border-radius:10px; padding:10px 12px; color:#fff; font-size:16px; margin-bottom:20px;">
+          <option value="Digital Creator">Digital Creator</option>
+          <option value="Video Editor / Filmmaker">Video Editor / Filmmaker</option>
+          <option value="Gamer / Streamer">Gamer / Streamer</option>
+          <option value="Blogger / Influencer">Blogger / Influencer</option>
+          <option value="Developer / Tech">Developer / Tech</option>
+        </select>
+
+        <button id="submitVerifyReqBtn" style="width:100%; padding:12px; border-radius:10px; border:none; background:#0095f6; color:#fff; font-size:14px; font-weight:700; cursor:pointer;">Submit & Activate Badge ☑️</button>
+      </div>
+    `;
+
+    modal.style.display = "flex";
+    document.getElementById("closeVerifyReqBtn").onclick = () => {
+      modal.style.display = "none";
+    };
+
+    document.getElementById("submitVerifyReqBtn").onclick = () => {
+      const fullName = document.getElementById("verFullNameInp").value.trim();
+      if (!fullName) {
+        alert("Please enter your Full Name first.");
+        return;
+      }
+      try {
+        if (typeof safeSet === "function") safeSet(`zyloopVerified_${me}`, "true");
+        else localStorage.setItem(`zyloopVerified_${me}`, "true");
+      } catch (e) {}
+      modal.style.display = "none";
+      if (typeof renderFeed === "function") renderFeed();
+      alert(`☑️ Verified Badge Approved for ${me} (${fullName})!`);
+    };
+  }
+
+  // Always inject into Profile ☰ Settings Sheet whenever ☰ is opened
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("#igTopMenuBtn, #igMenuDrawerBtn");
+    if (!btn) return;
+    setTimeout(() => {
+      const sheet = document.getElementById("zyloopIgSettingsSheet");
+      if (!sheet) return;
+      const listBox = sheet.querySelector("div[style*='flex-direction:column']");
+      if (!listBox || listBox.querySelector(".ig-sec10-menu-item")) return;
+
+      const addRow = (text, handler) => {
+        const b = document.createElement("button");
+        b.className = "ig-sec10-menu-item";
+        b.textContent = text;
+        b.style.cssText = "text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#fff; font-size:14px; cursor:pointer;";
+        b.onclick = () => {
+          sheet.classList.add("hidden");
+          handler();
+        };
+        listBox.insertBefore(b, listBox.lastElementChild);
+      };
+
+      addRow("🛡️ Account Status", openAccountStatusModal);
+      addRow("☑️ Request Verification", openRequestVerificationModal);
+    }, 35);
+  }, true);
+})();
+
+// 11. NATIVE MOBILE FINISH: FEED DOUBLE-TAP HEART + ANDROID BACK BUTTON + DEEP LINKS + SOUND/HAPTICS
+(function () {
+  function playSoftPopSound() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(18);
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(840, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.09);
+    } catch (e) {}
+  }
+
+  // 1) Classic Instagram Double-Tap Heart Burst on Feed Photos
+  function bindFeedDoubleTapLikes() {
+    if (typeof feed === "undefined" || !feed) return;
+    feed.querySelectorAll(".post").forEach((card) => {
+      const postId = Number(card.dataset.postId);
+      const img = card.querySelector(".post-img");
+      if (!postId || !img || img.dataset.dblTapBound) return;
+      img.dataset.dblTapBound = "1";
+
+      const wrap = img.parentElement;
+      if (getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+
+      let lastTapTs = 0;
+      img.addEventListener("touchend", (e) => {
+        if (e.touches && e.touches.length > 0) return;
+        const now = Date.now();
+        if (now - lastTapTs < 290) {
+          playSoftPopSound();
+          const burst = document.createElement("div");
+          burst.textContent = "❤️";
+          burst.style.cssText = "position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(0.3); font-size:86px; pointer-events:none; transition:transform 0.32s cubic-bezier(0.17,0.89,0.32,1.28), opacity 0.4s ease; opacity:1; z-index:25; filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6));";
+          wrap.appendChild(burst);
+          requestAnimationFrame(() => { burst.style.transform = "translate(-50%,-50%) scale(1.25)"; });
+          setTimeout(() => { burst.style.opacity = "0"; }, 360);
+          setTimeout(() => burst.remove(), 760);
+
+          const postObj = (typeof posts !== "undefined" && Array.isArray(posts)) ? posts.find((p) => p.id === postId) : null;
+          if (postObj && !postObj.liked && typeof toggleLike === "function") {
+            toggleLike(postId);
+          }
+        }
+        lastTapTs = now;
+      }, { passive: true });
+    });
+  }
+
+  // 2) Android Hardware Back Button closes open modals/drawers cleanly
+  function setupHardwareBackHandler() {
+    if (window._zyloopBackBound) return;
+    window._zyloopBackBound = true;
+    history.pushState({ zyloopBase: true }, "");
+
+    window.addEventListener("popstate", () => {
+      const overlayIds = [
+        "zyloopStoryViewer",
+        "zyloopReelsOverlay",
+        "zyloopIgCommentsDrawer",
+        "zyloopIgSendDmSheet",
+        "zyloopOtherUserProfileModal",
+        "zyloopFollowListSheet",
+        "zyloopLiveStreamModal",
+        "zyloopIgQrModal",
+        "zyloopYourActivityModal",
+        "zyloopSharedMediaModal",
+        "zyloopAudioPageModal",
+        "zyloopGridPeekModal",
+        "zyloopGroupRoomModal",
+        "zyloopLikesListModal"
+      ];
+
+      let closedOne = false;
+      for (const id of overlayIds) {
+        const el = document.getElementById(id);
+        if (el && el.style.display && el.style.display !== "none") {
+          el.style.display = "none";
+          closedOne = true;
+          break;
+        }
+      }
+
+      if (!closedOne) {
+        document.querySelectorAll(".modal:not(.hidden)").forEach((m) => {
+          m.classList.add("hidden");
+          closedOne = true;
+        });
+      }
+
+      history.pushState({ zyloopBase: true }, "");
+    });
+  }
+
+  // 3) Deep Link Handler (?user=@handle or ?action=reels/dm/create)
+  function handleLaunchQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    const targetUser = params.get("user");
+    const action = params.get("action");
+
+    if (targetUser && typeof window.openUserProfileModal === "function") {
+      setTimeout(() => window.openUserProfileModal(targetUser), 600);
+    } else if (action === "reels") {
+      document.getElementById("openReelsModeBtn")?.click();
+    } else if (action === "dm" && typeof navBtns !== "undefined" && navBtns.messages) {
+      navBtns.messages.click();
+    } else if (action === "create") {
+      const plusBtn = Array.from(document.querySelectorAll("button")).find((b) => b.dataset.igNavSvg === "1" && b.innerHTML.includes("rect x=\"3\""));
+      if (plusBtn) plusBtn.click();
+    }
+  }
+
+  if (typeof renderFeed === "function") {
+    const prevFeedFn = renderFeed;
+    renderFeed = function () {
+      prevFeedFn.apply(this, arguments);
+      bindFeedDoubleTapLikes();
+    };
+  }
+
+  setTimeout(() => {
+    bindFeedDoubleTapLikes();
+    setupHardwareBackHandler();
+    handleLaunchQueryParams();
+  }, 2400);
+})();
