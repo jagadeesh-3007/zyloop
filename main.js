@@ -657,6 +657,113 @@ if (db) {
       }
     });
 }
+// 4. PROFILE DP & BIO EDIT FEATURE
+let tempDpData = null;
+
+function loadProfileDetails() {
+  const savedProfile = JSON.parse(safeGet(`zyloopProfile_${currentUser}`) || "{}");
+  const profileAvatarEl = document.querySelector(".profile-avatar");
+  const profileInfoEl = document.querySelector(".profile-info");
+
+  if (profileAvatarEl) {
+    if (savedProfile.dp) {
+      profileAvatarEl.innerHTML = `<img src="${savedProfile.dp}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+    } else {
+      profileAvatarEl.textContent = currentUser.replace("@", "")[0].toUpperCase();
+    }
+  }
+
+  if (profileInfoEl) {
+    let bioEl = document.getElementById("customProfileBio");
+    if (!bioEl) {
+      bioEl = profileInfoEl.querySelector("p") || document.createElement("p");
+      bioEl.id = "customProfileBio";
+      bioEl.style.cssText = "font-size:13px; color:#b8b8d0; margin-top:4px;";
+      if (!bioEl.parentNode) profileInfoEl.appendChild(bioEl);
+    }
+    if (savedProfile.bio) {
+      bioEl.textContent = savedProfile.bio;
+    }
+  }
+}
+
+if (logoutBtn && logoutBtn.parentNode) {
+  const editProfileBtn = document.createElement("button");
+  editProfileBtn.textContent = "Edit Profile";
+  editProfileBtn.className = "neon-btn";
+  editProfileBtn.style.cssText = "padding:8px 14px; font-size:12px; margin-right:8px;";
+  logoutBtn.parentNode.insertBefore(editProfileBtn, logoutBtn);
+
+  const editModal = document.createElement("div");
+  editModal.id = "editProfileModal";
+  editModal.className = "modal hidden";
+  editModal.innerHTML = `
+    <div class="modal-card" style="text-align:center;">
+      <h3 style="margin-bottom:12px;">Edit Profile</h3>
+      <div id="editDpPreview" style="width:76px; height:76px; border-radius:50%; margin:0 auto 10px; background:#1c1c28; border:2px solid #d946ef; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:26px; font-weight:bold;">Z</div>
+      <label style="display:inline-block; background:#252536; color:#fff; padding:6px 12px; border-radius:8px; font-size:12px; cursor:pointer; margin-bottom:12px;">
+        Change Profile Photo
+        <input type="file" id="editDpInput" accept="image/*" style="display:none;">
+      </label>
+      <input type="text" id="editBioInput" placeholder="Write your bio..." style="width:100%; padding:10px; border-radius:10px; border:1px solid #2e2e42; background:#14141f; color:#fff; margin-bottom:12px;">
+      <div style="display:flex; gap:8px;">
+        <button id="cancelEditProfileBtn" style="flex:1; padding:10px; border-radius:10px; border:none; background:#262636; color:#fff;">Cancel</button>
+        <button id="saveEditProfileBtn" class="neon-btn" style="flex:1; padding:10px;">Save</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(editModal);
+
+  const editDpPreview = document.getElementById("editDpPreview");
+  const editDpInput = document.getElementById("editDpInput");
+  const editBioInput = document.getElementById("editBioInput");
+
+  editProfileBtn.addEventListener("click", () => {
+    const saved = JSON.parse(safeGet(`zyloopProfile_${currentUser}`) || "{}");
+    tempDpData = saved.dp || null;
+    editBioInput.value = saved.bio || "";
+    if (tempDpData) {
+      editDpPreview.innerHTML = `<img src="${tempDpData}" style="width:100%; height:100%; object-fit:cover;">`;
+    } else {
+      editDpPreview.textContent = currentUser.replace("@", "")[0].toUpperCase();
+    }
+    editModal.classList.remove("hidden");
+  });
+
+  editDpInput.addEventListener("change", () => {
+    const file = editDpInput.files[0];
+    if (!file) return;
+    compressImage(file, (compressedUrl) => {
+      tempDpData = compressedUrl;
+      editDpPreview.innerHTML = `<img src="${tempDpData}" style="width:100%; height:100%; object-fit:cover;">`;
+    });
+  });
+
+  document.getElementById("cancelEditProfileBtn").addEventListener("click", () => {
+    editModal.classList.add("hidden");
+  });
+
+  document.getElementById("saveEditProfileBtn").addEventListener("click", () => {
+    const profileData = {
+      dp: tempDpData,
+      bio: editBioInput.value.trim()
+    };
+    safeSet(`zyloopProfile_${currentUser}`, JSON.stringify(profileData));
+    if (db) {
+      db.collection("profiles").doc(currentUser).set(profileData).catch(() => {});
+    }
+    loadProfileDetails();
+    editModal.classList.add("hidden");
+  });
+}
+
+if (navBtns.profile) {
+  navBtns.profile.addEventListener("click", loadProfileDetails);
+}
+if (authSubmitBtn) {
+  authSubmitBtn.addEventListener("click", () => setTimeout(loadProfileDetails, 100));
+}
+setTimeout(loadProfileDetails, 200);
 
 // Initial Load
 const savedUser = safeGet("zyloopUser");
