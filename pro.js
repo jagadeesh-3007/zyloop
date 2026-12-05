@@ -830,4 +830,76 @@
   }
 })();
   
+// DIRECT ☰ MENU OPENER (WORKS EVEN IF SETTINGS.JS IS CACHED)
+(function () {
+  function openSettingsNow(e) {
+    const btn = e.target && e.target.closest("#igProfHamburgerBtn, #igTopMenuBtn, #igMenuDrawerBtn");
+    if (!btn) return;
+    e.stopPropagation();
+
+    if (typeof window.openZyloopMasterSettings === "function") {
+      window.openZyloopMasterSettings();
+      return;
+    }
+
+    const existing = document.getElementById("zyloopMasterSettingsPage");
+    if (existing) {
+      existing.style.display = "flex";
+      return;
+    }
+
+    // Direct fallback full Settings and Activity screen
+    const page = document.createElement("div");
+    page.id = "zyloopMasterSettingsPage";
+    page.style.cssText = "position:fixed; inset:0; background:#0b0d10; z-index:10005; display:flex; flex-direction:column; overflow-y:auto; color:#f5f5f5;";
+    const groups = [
+      { h: "How you use ZYLOOP", items: ["Saved", "Archive", "Your activity", "Notifications", "Time management", "ZYLOOP for tablets"] },
+      { h: "Subscriptions", items: ["ZYLOOP Plus", "Meta One"] },
+      { h: "Who can see your content", items: ["Profile privacy", "Close Friends", "Crossposting", "Blocked", "Story, live and location", "Activity in Friends feed"] },
+      { h: "How others can interact with you", items: ["Messages and story replies", "Tags and mentions", "Comments", "Sharing", "Avatar interactions", "Restricted", "Limit interactions", "Hidden Words", "Follow and invite friends"] },
+      { h: "What you see", items: ["Favorites", "Muted", "Content preferences", "Like and share counts"] },
+      { h: "Your app and media", items: ["Device permissions", "Archiving and downloading", "Accessibility", "Language and translations", "Data usage and media quality", "App website permissions"] },
+      { h: "Family Center", items: ["Supervision for Teen Accounts"] },
+      { h: "Your insights and tools", items: ["Profile type and tools"] },
+      { h: "Your orders and fundraisers", items: ["Orders and payments"] },
+      { h: "More info and support", items: ["Help", "Privacy Center", "Profile status", "About"] },
+      { h: "Also from ZYLOOP", items: ["ZYLOOP AI", "Threads", "Edits", "More from ZYLOOP"] }
+    ];
+
+    page.innerHTML = `
+      <div style="display:flex; align-items:center; gap:16px; padding:14px 16px; position:sticky; top:0; background:#0b0d10; border-bottom:1px solid #16191e; z-index:10;">
+        <button id="fbCloseSettingsBtn" style="background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer;">←</button>
+        <strong style="font-size:18px;">Settings and activity</strong>
+      </div>
+      ${groups.map((g) => `
+        <div style="border-bottom:6px solid #13161b; padding:8px 0;">
+          <div style="padding:8px 16px 6px; font-size:12.5px; font-weight:700; color:#8b949e;">${g.h}</div>
+          ${g.items.map((label) => `
+            <div data-fb-item="${label}" style="display:flex; align-items:center; justify-content:space-between; padding:13px 16px; cursor:pointer;">
+              <span style="font-size:14.5px; color:#f5f5f5;">${label}</span>
+              <span style="color:#7d8590; font-size:16px;">›</span>
+            </div>
+          `).join("")}
+        </div>
+      `).join("")}
+      <div style="padding:14px 16px 36px;">
+        <div style="font-size:12.5px; font-weight:700; color:#8b949e; margin-bottom:12px;">Login</div>
+        <div id="fbAddProfBtn" style="font-size:14.5px; font-weight:600; color:#3897f0; padding:10px 0; cursor:pointer;">Add profile</div>
+        <div id="fbLogoutBtn" style="font-size:14.5px; font-weight:600; color:#f85149; padding:10px 0; cursor:pointer;">Log out</div>
+      </div>
+    `;
+    document.body.appendChild(page);
+    document.getElementById("fbCloseSettingsBtn").onclick = () => { page.style.display = "none"; };
+    document.getElementById("fbAddProfBtn").onclick = () => {
+      page.style.display = "none";
+      document.getElementById("zyloopAccSwitchBtn")?.click();
+    };
+    document.getElementById("fbLogoutBtn").onclick = () => {
+      page.style.display = "none";
+      Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === "Log Out")?.click();
+    };
+  }
+
+  document.addEventListener("click", openSettingsNow, true);
+})();
 
