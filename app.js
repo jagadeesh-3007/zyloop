@@ -221,11 +221,11 @@ function renderAuthScreen() {
       <div style="text-align:center; font-size:12px; color:#8b949e;">English (India) ⌄</div>
 
       <div style="width:100%; max-width:360px; margin:0 auto;">
-        <div style="text-align:center; margin-bottom:28px;">
-          <div style="width:68px; height:68px; border-radius:20px; background:linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6); display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:900; color:#fff; margin:0 auto 14px;">Z</div>
-          <div style="font-family:'Brush Script MT','Segoe Script',cursive,sans-serif; font-size:34px; font-weight:700; color:#fff;">ZYLOOP</div>
-        </div>
-
+             <div style="text-align:center; margin-bottom:28px;">
+       <img src="logo.png" alt="ZYLOOP" style="width:92px; height:92px; border-radius:22px; object-fit:cover; margin:0 auto 14px; display:block; border:1.5px solid rgba(236,72,153,0.6); box-shadow:0 0 24px rgba(236,72,153,0.45);">
+       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:32px; font-weight:900; letter-spacing:2px; background:linear-gradient(90deg,#a855f7,#ec4899,#f43f5e); -webkit-background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 12px rgba(236,72,153,0.5));">ZYLOOP</div>
+     </div>
+     
         <input id="authUserInp" type="text" placeholder="Username (e.g., jagadeeshe)" style="width:100%; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:14px; color:#fff; font-size:15px; margin-bottom:12px; outline:none;">
         <input id="authPassInp" type="password" placeholder="Password" style="width:100%; background:#161b22; border:1px solid #30363d; border-radius:12px; padding:14px; color:#fff; font-size:15px; margin-bottom:16px; outline:none;">
 
@@ -281,10 +281,12 @@ function renderHomeTab(meObj) {
   return `
     <!-- Home Top Bar -->
     <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid #16191f; position:sticky; top:0; background:#0b0d10; z-index:40;">
-      <div id="homeLogoMenuBtn" style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-        <span style="font-family:'Brush Script MT','Segoe Script',cursive,sans-serif; font-size:27px; font-weight:700; color:#fff;">ZYLOOP</span>
-        <span style="font-size:13px;">▾</span>
-      </div>
+         <div id="homeLogoMenuBtn" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+     <img src="logo.png" alt="Z" style="width:28px; height:28px; border-radius:8px; object-fit:cover; border:1px solid rgba(236,72,153,0.5);">
+     <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:21px; font-weight:900; letter-spacing:1.2px; background:linear-gradient(90deg,#a855f7,#ec4899,#f43f5e); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">ZYLOOP</span>
+     <span style="font-size:13px; color:#fff;">▾</span>
+   </div>
+   
       <div style="display:flex; align-items:center; gap:18px;">
         <button id="homeTopCreateBtn" style="background:transparent; border:none; color:#fff; display:flex;">${SVG.plusBox}</button>
         <button id="homeTopNotifBtn" style="position:relative; background:transparent; border:none; color:#fff; display:flex;">
