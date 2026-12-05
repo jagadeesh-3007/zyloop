@@ -881,3 +881,476 @@
   setTimeout(buildInstaMobileProfile, 700);
 })();
       
+// 11. 1:1 INSTAGRAM EXACT UI CLONE (PROFILE TABS, CLEAN POSTS, EXPLORE GRID, STORY TIMER, DP NAV)
+(function () {
+  function igToast(msg) {
+    let t = document.getElementById("zyloopToast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "zyloopToast";
+      t.style.cssText = "position:fixed; bottom:76px; left:50%; transform:translateX(-50%); background:#262626; color:#fff; padding:9px 16px; border-radius:20px; font-size:13px; z-index:10000; opacity:0; transition:opacity 0.25s ease; pointer-events:none; white-space:nowrap;";
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = "1";
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.style.opacity = "0"; }, 2200);
+  }
+
+  function getMe() {
+    return (typeof currentUser !== "undefined" && currentUser) ? currentUser : "@jagadeesh";
+  }
+
+  // =========================================================================
+  // 1) GLOBAL INSTAGRAM DARK STYLING & EDGE-TO-EDGE FEED CARDS
+  // =========================================================================
+  let igCss = document.getElementById("zyloopIgCloneCss");
+  if (!igCss) {
+    igCss = document.createElement("style");
+    igCss.id = "zyloopIgCloneCss";
+    document.head.appendChild(igCss);
+  }
+  igCss.textContent = `
+    .post {
+      border-radius: 0 !important;
+      border-left: none !important;
+      border-right: none !important;
+      border-top: none !important;
+      border-bottom: 1px solid #1f1f2e !important;
+      margin: 0 0 8px 0 !important;
+      padding: 10px 0 12px 0 !important;
+    }
+    .post-header {
+      padding: 0 12px 8px 12px !important;
+    }
+    .post-img {
+      width: 100% !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      display: block !important;
+    }
+    .post-caption, .post > p {
+      padding: 4px 12px 0 12px !important;
+      font-size: 13.5px !important;
+    }
+    /* Hide scattered legacy buttons; replaced by clean Instagram ••• menu */
+    .zyloop-del-post, .zyloop-edit-cap, .zyloop-arch-btn, .zyloop-reloop-btn {
+      display: none !important;
+    }
+  `;
+
+  // =========================================================================
+  // 2) CLEAN INSTAGRAM POST HEADER & ••• OPTIONS SHEET
+  // =========================================================================
+  function ensurePostOptionsSheet() {
+    let sheet = document.getElementById("zyloopIgPostSheet");
+    if (sheet) return sheet;
+    sheet = document.createElement("div");
+    sheet.id = "zyloopIgPostSheet";
+    sheet.className = "modal hidden";
+    sheet.innerHTML = `
+      <div class="modal-card" style="width:90%; max-width:340px; padding:12px; border-radius:16px;">
+        <div style="width:36px; height:4px; background:#3a3a52; border-radius:4px; margin:0 auto 12px;"></div>
+        <div id="igPostSheetActions" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <button id="closeIgPostSheetBtn" style="width:100%; margin-top:10px; padding:10px; border-radius:10px; border:none; background:#232334; color:#fff; font-size:13px;">Cancel</button>
+      </div>
+    `;
+    document.body.appendChild(sheet);
+    document.getElementById("closeIgPostSheetBtn").onclick = () => sheet.classList.add("hidden");
+    return sheet;
+  }
+
+  function polishFeedPostsLikeIg() {
+    if (typeof feed === "undefined" || !feed) return;
+    const sheet = ensurePostOptionsSheet();
+
+    feed.querySelectorAll(".post").forEach((card) => {
+      const header = card.querySelector(".post-header") || card.firstElementChild;
+      if (!header) return;
+
+      // Add Instagram ••• button on right of header
+      if (!header.querySelector(".ig-three-dots-btn")) {
+        header.style.display = "flex";
+        header.style.alignItems = "center";
+
+        const dotsBtn = document.createElement("button");
+        dotsBtn.className = "ig-three-dots-btn";
+        dotsBtn.textContent = "•••";
+        dotsBtn.style.cssText = "margin-left:auto; background:transparent; border:none; color:#e4e4f0; font-size:14px; letter-spacing:1px; cursor:pointer; padding:4px 8px;";
+
+        dotsBtn.onclick = (e) => {
+          e.stopPropagation();
+          const actionsBox = document.getElementById("igPostSheetActions");
+          actionsBox.innerHTML = "";
+
+          const items = [
+            { label: "🔁 Add post to your Loop", sel: ".zyloop-reloop-btn", color: "#fff" },
+            { label: "↗️ Share post link", sel: 'button[title="Share Post"]', color: "#fff" },
+            { label: "🔖 Save / Unsave post", sel: 'button[title="Save Post"], button[title="Saved"]', color: "#fff" },
+            { label: "✏️ Edit caption", sel: ".zyloop-edit-cap", color: "#fff" },
+            { label: "🗄️ Archive post", sel: ".zyloop-arch-btn", color: "#fff" },
+            { label: "🗑️ Delete post", sel: ".zyloop-del-post", color: "#f87171" }
+          ];
+
+          items.forEach((it) => {
+            const targetBtn = card.querySelector(it.sel);
+            if (!targetBtn) return;
+            const b = document.createElement("button");
+            b.textContent = it.label;
+            b.style.cssText = `text-align:left; padding:11px 14px; border-radius:10px; border:none; background:#1c1c2b; color:${it.color}; font-size:14px; cursor:pointer;`;
+            b.onclick = () => {
+              sheet.classList.add("hidden");
+              targetBtn.click();
+            };
+            actionsBox.appendChild(b);
+          });
+
+          sheet.classList.remove("hidden");
+        };
+
+        header.appendChild(dotsBtn);
+      }
+
+      // Pad action bar cleanly on left & right
+      const likeBtn = card.querySelector('[onclick^="toggleLike("]');
+      if (likeBtn && likeBtn.parentElement) {
+        likeBtn.parentElement.style.padding = "8px 12px 2px 12px";
+      }
+    });
+  }
+
+  // =========================================================================
+  // 3) EXACT INSTAGRAM PROFILE (HIDES 4 BUTTON ROWS, ADDS 3-TAB GRID SWITCHER)
+  // =========================================================================
+  let activeProfileSubTab = "posts"; // "posts" | "reels" | "saved"
+
+  function renderExactIgProfile() {
+    if (typeof logoutBtn === "undefined" || !logoutBtn) return;
+    // Find the main Profile screen section containing logoutBtn
+    const profileScreen = logoutBtn.closest("section, .screen, .view, #profileScreen") || logoutBtn.parentElement?.parentElement;
+    if (!profileScreen) return;
+
+    // Hide all legacy profile children except our Instagram wrapper
+    Array.from(profileScreen.children).forEach((child) => {
+      if (child.id !== "zyloopExactIgProfile") {
+        child.style.display = "none";
+      }
+    });
+
+    const me = getMe();
+    const savedProf = JSON.parse(safeGet(`zyloopProfile_${me}`) || "{}");
+    const bioText = savedProf.bio || "Owner of ZYLOOP";
+    const isVerified = safeGet(`zyloopVerified_${me}`) !== "false";
+    const highlights = JSON.parse(safeGet(`zyloopHighlights_${me}`) || "[]");
+    const archivedIds = JSON.parse(safeGet(`zyloopArchived_${me}`) || "[]");
+    const pinnedIds = JSON.parse(safeGet(`zyloopPinnedGrid_${me}`) || "[]");
+    const savedPosts = JSON.parse(safeGet(`zyloopSaved_${me}`) || "[]");
+    const followingList = JSON.parse(safeGet(`zyloopFollowing_${me}`) || '["@arjun","@priya"]');
+
+    const allMyPosts = Array.isArray(posts)
+      ? posts.filter((p) => p.user === me && !archivedIds.includes(p.id))
+      : [];
+    const sortedMyPosts = [
+      ...allMyPosts.filter((p) => pinnedIds.includes(p.id)),
+      ...allMyPosts.filter((p) => !pinnedIds.includes(p.id))
+    ];
+
+    let igRoot = document.getElementById("zyloopExactIgProfile");
+    if (!igRoot) {
+      igRoot = document.createElement("div");
+      igRoot.id = "zyloopExactIgProfile";
+      igRoot.style.cssText = "width:100%; padding-bottom:24px;";
+      profileScreen.appendChild(igRoot);
+    }
+
+    const avatarHtml = savedProf.dp
+      ? `<img src="${savedProf.dp}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+      : `<span style="font-size:28px; font-weight:700; color:#fff;">${me.replace("@", "")[0].toUpperCase()}</span>`;
+
+    // Build grid items based on active sub-tab
+    let gridHtml = "";
+    if (activeProfileSubTab === "posts") {
+      const media = sortedMyPosts.filter((p) => p.image);
+      gridHtml = media.length === 0
+        ? `<div style="text-align:center; padding:36px 16px; color:#888; font-size:13px;">📷 No posts yet. Tap <strong>+</strong> below to share your first photo!</div>`
+        : `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px;">
+            ${media.map((p) => `
+              <div data-ig-pin="${p.id}" style="position:relative; aspect-ratio:1/1; background:#141420; cursor:pointer;">
+                <img src="${p.image}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                ${pinnedIds.includes(p.id) ? `<span style="position:absolute; top:5px; right:5px; background:rgba(0,0,0,0.65); border-radius:6px; padding:1px 5px; font-size:11px;">📌</span>` : ""}
+              </div>
+            `).join("")}
+          </div>`;
+    } else if (activeProfileSubTab === "reels") {
+      const media = sortedMyPosts.filter((p) => p.image);
+      gridHtml = media.length === 0
+        ? `<div style="text-align:center; padding:36px 16px; color:#888; font-size:13px;">🎬 No Reels yet.</div>`
+        : `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px;">
+            ${media.map((p) => `
+              <div onclick="document.getElementById('openReelsModeBtn')?.click()" style="position:relative; aspect-ratio:9/14; background:#141420; cursor:pointer;">
+                <img src="${p.image}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                <span style="position:absolute; bottom:5px; left:6px; font-size:11px; color:#fff; text-shadow:0 1px 4px #000;">▶ ${p.likes || 1}</span>
+              </div>
+            `).join("")}
+          </div>`;
+    } else {
+      gridHtml = savedPosts.length === 0
+        ? `<div style="text-align:center; padding:36px 16px; color:#888; font-size:13px;">🔖 No saved posts yet. Tap 🔖 on any post in your feed!</div>`
+        : `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px;">
+            ${savedPosts.map((s) => `
+              <div style="position:relative; aspect-ratio:1/1; background:#141420;">
+                ${s.image ? `<img src="${s.image}" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<div style="padding:8px; font-size:11px; color:#ccc;">${s.caption}</div>`}
+              </div>
+            `).join("")}
+          </div>`;
+    }
+
+    igRoot.innerHTML = `
+      <!-- Top Bar -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px;">
+        <div id="igTopUserSwitch" style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <strong style="font-size:18px; color:#fff;">${me}</strong>
+          ${isVerified ? `<span style="font-size:14px;">☑️</span>` : ""}
+          <span style="font-size:13px; color:#aaa;">▾</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <button id="igTopCreateBtn" style="background:transparent; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1;">⊞</button>
+          <button id="igTopMenuBtn" style="background:transparent; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1;">☰</button>
+        </div>
+      </div>
+
+      <!-- Avatar & Stats -->
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:4px 16px 10px; gap:16px;">
+        <div style="width:78px; height:78px; border-radius:50%; padding:2.5px; background:linear-gradient(45deg,#f59e0b,#ec4899,#a855f7); flex-shrink:0;">
+          <div style="width:100%; height:100%; border-radius:50%; background:#0b0b12; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid #0b0b12;">
+            ${avatarHtml}
+          </div>
+        </div>
+        <div style="flex:1; display:flex; justify-content:space-around; text-align:center;">
+          <div>
+            <div style="font-size:17px; font-weight:700; color:#fff;">${allMyPosts.length}</div>
+            <div style="font-size:12px; color:#b0b0c5;">posts</div>
+          </div>
+          <div>
+            <div style="font-size:17px; font-weight:700; color:#fff;">${128 + followingList.length}</div>
+            <div style="font-size:12px; color:#b0b0c5;">followers</div>
+          </div>
+          <div>
+            <div style="font-size:17px; font-weight:700; color:#fff;">${followingList.length}</div>
+            <div style="font-size:12px; color:#b0b0c5;">following</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bio -->
+      <div style="padding:0 16px 12px;">
+        <div style="font-size:13.5px; color:#f0f0fa; line-height:1.35;">${bioText}</div>
+      </div>
+
+      <!-- 2 Clean Instagram Pill Buttons -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 14px 14px;">
+        <button id="igPillEditBtn" style="padding:8px 0; border-radius:8px; border:none; background:#262636; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Edit profile</button>
+        <button id="igPillShareBtn" style="padding:8px 0; border-radius:8px; border:none; background:#262636; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Share profile</button>
+      </div>
+
+      <!-- Story Highlights Strip -->
+      <div style="display:flex; gap:14px; overflow-x:auto; padding:0 14px 14px; scrollbar-width:none;">
+        <div id="igAddHighlightBtn" style="flex:0 0 auto; width:60px; display:flex; flex-direction:column; align-items:center; cursor:pointer;">
+          <div style="width:56px; height:56px; border-radius:50%; border:1.5px solid #44445e; display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff;">+</div>
+          <span style="font-size:11px; color:#ccc; margin-top:4px;">New</span>
+        </div>
+        ${highlights.map((h, idx) => `
+          <div data-ig-hl="${idx}" style="flex:0 0 auto; width:60px; display:flex; flex-direction:column; align-items:center; cursor:pointer;">
+            <div style="width:56px; height:56px; border-radius:50%; padding:2px; background:#3a3a52;">
+              <img src="${h.image}" style="width:100%; height:100%; object-fit:cover; border-radius:50%; border:2px solid #0b0b12;">
+            </div>
+            <span style="font-size:11px; color:#e2e2f0; margin-top:4px; max-width:58px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${h.title}</span>
+          </div>
+        `).join("")}
+      </div>
+
+      <!-- 3-Tab Icon Bar (Posts Grid | Reels | Saved) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; border-top:1px solid #222234; border-bottom:1px solid #222234;">
+        <button data-ig-tab="posts" style="padding:10px 0; background:transparent; border:none; border-bottom:2px solid ${activeProfileSubTab === "posts" ? "#fff" : "transparent"}; color:${activeProfileSubTab === "posts" ? "#fff" : "#777"}; font-size:18px; cursor:pointer;">⊞</button>
+        <button data-ig-tab="reels" style="padding:10px 0; background:transparent; border:none; border-bottom:2px solid ${activeProfileSubTab === "reels" ? "#fff" : "transparent"}; color:${activeProfileSubTab === "reels" ? "#fff" : "#777"}; font-size:18px; cursor:pointer;">🎬</button>
+        <button data-ig-tab="saved" style="padding:10px 0; background:transparent; border:none; border-bottom:2px solid ${activeProfileSubTab === "saved" ? "#fff" : "transparent"}; color:${activeProfileSubTab === "saved" ? "#fff" : "#777"}; font-size:18px; cursor:pointer;">🔖</button>
+      </div>
+
+      <!-- Active Tab Content -->
+      <div>${gridHtml}</div>
+    `;
+
+    // Wire interactions
+    document.getElementById("igTopUserSwitch").onclick = () => document.getElementById("zyloopAccSwitchBtn")?.click();
+    document.getElementById("igTopMenuBtn").onclick = () => document.getElementById("zyloopIgSettingsSheet")?.classList.remove("hidden");
+    document.getElementById("igTopCreateBtn").onclick = () => {
+      const plusBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === "+");
+      if (plusBtn) plusBtn.click();
+    };
+    document.getElementById("igPillEditBtn").onclick = () => {
+      const editBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === "Edit Profile");
+      if (editBtn) editBtn.click();
+    };
+    document.getElementById("igPillShareBtn").onclick = () => {
+      const url = window.location.origin + window.location.pathname;
+      if (navigator.share) {
+        navigator.share({ title: `${me} on ZYLOOP`, text: `Follow ${me} on ZYLOOP!`, url }).catch(() => {});
+      } else {
+        igToast(`Profile link ready: ${me}`);
+      }
+    };
+    document.getElementById("igAddHighlightBtn").onclick = () => document.getElementById("newHighlightInput")?.click();
+
+    igRoot.querySelectorAll("[data-ig-tab]").forEach((tabBtn) => {
+      tabBtn.onclick = () => {
+        activeProfileSubTab = tabBtn.getAttribute("data-ig-tab");
+        renderExactIgProfile();
+      };
+    });
+
+    igRoot.querySelectorAll("[data-ig-pin]").forEach((tile) => {
+      tile.onclick = () => {
+        const id = Number(tile.getAttribute("data-ig-pin"));
+        let pins = JSON.parse(safeGet(`zyloopPinnedGrid_${me}`) || "[]");
+        if (pins.includes(id)) {
+          pins = pins.filter((x) => x !== id);
+          igToast("Unpinned from profile");
+        } else {
+          if (pins.length >= 3) pins.pop();
+          pins.unshift(id);
+          igToast("Pinned to profile 📌");
+        }
+        safeSet(`zyloopPinnedGrid_${me}`, JSON.stringify(pins));
+        renderExactIgProfile();
+      };
+    });
+
+    igRoot.querySelectorAll("[data-ig-hl]").forEach((hlEl) => {
+      hlEl.onclick = () => {
+        const idx = Number(hlEl.getAttribute("data-ig-hl"));
+        const item = highlights[idx];
+        if (!item) return;
+        let v = document.getElementById("zyloopStoryViewer");
+        if (!v) {
+          v = document.createElement("div");
+          v.id = "zyloopStoryViewer";
+          v.style.cssText = "position:fixed; inset:0; background:#000; z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;";
+          document.body.appendChild(v);
+        }
+        v.innerHTML = `
+          <div style="width:100%; max-width:400px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <strong style="color:#fff;">✨ ${item.title}</strong>
+            <button onclick="document.getElementById('zyloopStoryViewer').style.display='none'" style="background:#262636; border:none; color:#fff; width:30px; height:30px; border-radius:50%;">✕</button>
+          </div>
+          <img src="${item.image}" style="max-width:100%; max-height:75vh; border-radius:14px; object-fit:contain;">
+        `;
+        v.style.display = "flex";
+      };
+    });
+  }
+
+  // =========================================================================
+  // 4) INSTAGRAM EXPLORE 3-COLUMN GRID IN SEARCH TAB
+  // =========================================================================
+  function renderExploreGrid() {
+    const sr = document.getElementById("searchResults");
+    if (!sr || !sr.parentNode) return;
+
+    let exploreBox = document.getElementById("zyloopIgExploreGrid");
+    if (!exploreBox) {
+      exploreBox = document.createElement("div");
+      exploreBox.id = "zyloopIgExploreGrid";
+      exploreBox.style.cssText = "margin-top:10px;";
+      sr.parentNode.appendChild(exploreBox);
+    }
+
+    const sInput = document.getElementById("searchInput");
+    if (sInput && sInput.value.trim().length > 0) {
+      exploreBox.style.display = "none";
+      return;
+    }
+
+    exploreBox.style.display = "block";
+    const mediaPosts = Array.isArray(posts) ? posts.filter((p) => p.image) : [];
+    exploreBox.innerHTML = mediaPosts.length === 0
+      ? ""
+      : `<div style="font-size:11px; color:#8e8ea8; padding:4px 10px 8px; font-weight:600;">EXPLORE</div>
+         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2px;">
+           ${mediaPosts.map((p) => `
+             <div onclick="document.getElementById('openReelsModeBtn')?.click()" style="aspect-ratio:1/1; background:#141420; cursor:pointer;">
+               <img src="${p.image}" style="width:100%; height:100%; object-fit:cover; display:block;">
+             </div>
+           `).join("")}
+         </div>`;
+  }
+
+  // =========================================================================
+  // 5) STORY VIEWER 5-SECOND ANIMATED PROGRESS BAR
+  // =========================================================================
+  let storyAutoTimer = null;
+  if (typeof window.openZyloopStory === "function") {
+    const origStoryFn = window.openZyloopStory;
+    window.openZyloopStory = function () {
+      origStoryFn.apply(this, arguments);
+      const viewer = document.getElementById("zyloopStoryViewer");
+      if (!viewer) return;
+
+      let barWrap = document.getElementById("igStoryProgressWrap");
+      if (barWrap) barWrap.remove();
+      barWrap = document.createElement("div");
+      barWrap.id = "igStoryProgressWrap";
+      barWrap.style.cssText = "width:100%; max-width:400px; height:3px; background:rgba(255,255,255,0.25); border-radius:3px; overflow:hidden; margin-bottom:10px;";
+      barWrap.innerHTML = `<div id="igStoryProgressFill" style="width:0%; height:100%; background:#fff; transition:width 5s linear;"></div>`;
+      viewer.insertBefore(barWrap, viewer.firstChild);
+
+      requestAnimationFrame(() => {
+        const fill = document.getElementById("igStoryProgressFill");
+        if (fill) fill.style.width = "100%";
+      });
+
+      clearTimeout(storyAutoTimer);
+      storyAutoTimer = setTimeout(() => {
+        if (typeof window.closeZyloopStory === "function") window.closeZyloopStory();
+      }, 5100);
+    };
+  }
+
+  // =========================================================================
+  // 6) MINI DP AVATAR IN BOTTOM NAVIGATION BAR
+  // =========================================================================
+  function updateBottomNavAvatar() {
+    if (typeof navBtns === "undefined" || !navBtns.profile) return;
+    const me = getMe();
+    const savedProf = JSON.parse(safeGet(`zyloopProfile_${me}`) || "{}");
+    if (!savedProf.dp) return;
+    const iconSpan = navBtns.profile.querySelector("span, i, svg") || navBtns.profile.firstElementChild;
+    if (iconSpan && !iconSpan.dataset.dpApplied) {
+      iconSpan.dataset.dpApplied = "1";
+      iconSpan.innerHTML = `<img src="${savedProf.dp}" style="width:22px; height:22px; border-radius:50%; object-fit:cover; border:1.5px solid #d946ef; vertical-align:middle;">`;
+    }
+  }
+
+  if (typeof renderFeed === "function") {
+    const prevFeedRender = renderFeed;
+    renderFeed = function () {
+      prevFeedRender.apply(this, arguments);
+      polishFeedPostsLikeIg();
+      renderExactIgProfile();
+      renderExploreGrid();
+    };
+  }
+
+  if (typeof navBtns !== "undefined" && navBtns.profile) {
+    navBtns.profile.addEventListener("click", () => setTimeout(renderExactIgProfile, 40));
+  }
+  if (typeof navBtns !== "undefined" && navBtns.search) {
+    navBtns.search.addEventListener("click", () => setTimeout(renderExploreGrid, 40));
+  }
+
+  setTimeout(() => {
+    polishFeedPostsLikeIg();
+    renderExactIgProfile();
+    renderExploreGrid();
+    updateBottomNavAvatar();
+  }, 850);
+})();
