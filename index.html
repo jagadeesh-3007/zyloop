@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZYLOOP</title>
+  <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="apple-touch-icon" href="logo.png">
+
+</head>
+<body>
+
+  <!-- LOGIN / SIGNUP SCREEN -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <img src="logo.png" alt="ZYLOOP" class="auth-logo" onerror="this.style.display='none'">
+      <h1 class="brand-text">ZYLOOP</h1>
+      <p class="auth-sub" id="authSubtitle">Sign in to continue your loop</p>
+
+      <input type="text" id="authUsername" placeholder="Username (e.g. jagadeesh)">
+      <input type="password" id="authPassword" placeholder="Password">
+
+      <button id="authSubmitBtn" class="neon-btn full-btn">Log In</button>
+
+      <p class="auth-switch">
+        <span id="authSwitchText">New to ZYLOOP?</span>
+        <button id="authToggleBtn" class="link-btn">Sign Up</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="ZYLOOP" class="brand-logo" onerror="this.style.display='none'">
+      <span class="brand-text">ZYLOOP</span>
+    </div>
+    <button id="openMessagesBtn" class="msg-icon-btn" title="Messages">
+      💭 <span class="badge">2</span>
+    </button>
+  </header>
+
+  <!-- 1. HOME VIEW -->
+  <div id="homeView" class="view">
+    <section class="loops-bar">
+      <div class="loop-item">
+        <div class="loop-ring"><span>+</span></div>
+        <p>Your Loop</p>
+      </div>
+      <div class="loop-item">
+        <div class="loop-ring active"><img src="https://picsum.photos/100?random=1" alt=""></div>
+        <p>arjun</p>
+      </div>
+      <div class="loop-item">
+        <div class="loop-ring active"><img src="https://picsum.photos/100?random=2" alt=""></div>
+        <p>priya</p>
+      </div>
+      <div class="loop-item">
+        <div class="loop-ring active"><img src="https://picsum.photos/100?random=3" alt=""></div>
+        <p>vicky</p>
+      </div>
+      <div class="loop-item">
+        <div class="loop-ring active"><img src="https://picsum.photos/100?random=4" alt=""></div>
+        <p>divya</p>
+      </div>
+    </section>
+
+    <main id="feed"></main>
+  </div>
+
+  <!-- 2. SEARCH VIEW -->
+  <div id="searchView" class="view hidden">
+    <div class="search-box-wrap">
+      <input type="text" id="searchInput" placeholder="🔍 Search users or posts...">
+    </div>
+    <div id="searchResults" class="search-results"></div>
+    <h4 class="section-title">Explore ZYLOOP</h4>
+    <div id="exploreGrid" class="explore-grid"></div>
+  </div>
+
+  <!-- 3. REELS VIEW -->
+  <div id="reelsView" class="view hidden">
+    <div id="reelsContainer" class="reels-container"></div>
+  </div>
+
+  <!-- 4. MESSAGES VIEW (Chat List + Single Chat) -->
+  <div id="messagesView" class="view hidden">
+    <!-- Chat List -->
+    <div id="chatListScreen">
+      <div class="sub-header">
+        <button id="backFromMsgBtn" class="icon-btn">←</button>
+        <h3>Messages</h3>
+      </div>
+      <div id="chatList" class="chat-list"></div>
+    </div>
+
+    <!-- Active Chat Room -->
+    <div id="chatRoomScreen" class="hidden">
+      <div class="sub-header">
+        <button id="backToChatsBtn" class="icon-btn">←</button>
+        <div class="chat-user-title">
+          <div class="mini-avatar" id="activeChatAvatar">A</div>
+          <span id="activeChatName">@arjun</span>
+        </div>
+      </div>
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-input-bar">
+        <input type="text" id="chatTextInput" placeholder="Message...">
+        <button id="sendChatBtn" class="neon-btn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. PROFILE VIEW -->
+  <div id="profileView" class="view hidden">
+    <section class="profile-header">
+      <div class="profile-avatar">Z</div>
+      <div class="profile-info">
+        <h2>@jagadeesh</h2>
+        <p class="bio">Creator of ZYLOOP 🚀</p>
+        <div class="stats">
+          <div><strong id="postCount">0</strong><span>Posts</span></div>
+          <div><strong>128</strong><span>Followers</span></div>
+          <div><strong>84</strong><span>Following</span></div>
+        </div>
+      </div>
+              <button id="logoutBtn" class="logout-btn">Log Out</button>
+
+    </section>
+    <div class="profile-grid" id="profileGrid"></div>
+  </div>
+
+  <!-- UPLOAD MODAL (Post or Reel) -->
+  <div id="uploadModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Create on ZYLOOP</h3>
+        <button id="closeModalBtn" class="icon-btn">✕</button>
+      </div>
+      <div class="upload-type-tabs">
+        <button id="typePostBtn" class="type-btn active">Photo Post</button>
+        <button id="typeReelBtn" class="type-btn">Video Reel</button>
+      </div>
+      <input type="file" id="mediaInput" accept="image/*">
+      <input type="text" id="captionInput" placeholder="Write a caption...">
+      <button id="shareBtn" class="neon-btn full-btn">Share Now</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button id="navHome" class="nav-btn active">🏠<span>Home</span></button>
+    <button id="navSearch" class="nav-btn">🔍<span>Search</span></button>
+    <button id="navAdd" class="nav-btn add-circle">+</button>
+    <button id="navReels" class="nav-btn">🎬<span>Reels</span></button>
+    <button id="navProfile" class="nav-btn">👤<span>Profile</span></button>
+  </nav>
+  
+    <!-- STORY / LOOP VIEWER -->
+  <input type="file" id="storyFileInput" accept="image/*" class="hidden">
+
+  <div id="storyViewer" class="story-viewer hidden">
+    <div class="story-progress-track">
+      <div id="storyProgressBar" class="story-progress-bar"></div>
+    </div>
+    <div class="story-top">
+      <div class="story-user">
+        <div class="mini-avatar" id="storyAvatar">Z</div>
+        <span id="storyUsername">@jagadeesh</span>
+      </div>
+      <div class="story-top-btns">
+        <button id="changeStoryBtn" class="story-mini-btn hidden">+ New</button>
+        <button id="closeStoryBtn" class="icon-btn">✕</button>
+      </div>
+    </div>
+    <img id="storyImage" class="story-img" src="" alt="Loop Story">
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <script src="main.js"></script>
+    
+    <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+
+</body>
+</html>

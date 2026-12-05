@@ -1,0 +1,667 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyBHrgjY-eXYv59d8V_S8YX5JdWCu0X0dTM",
+  authDomain: "zyloop-app.firebaseapp.com",
+  projectId: "zyloop-app",
+  storageBucket: "zyloop-app.firebasestorage.app",
+  messagingSenderId: "26474166194",
+  appId: "1:26474166194:web:72eb0c2ca9f24e4b7cd6ab",
+  measurementId: "G-FFK24SYNBM"
+};
+
+let db = null;
+try {
+  if (typeof firebase !== "undefined" && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }
+} catch (e) {
+  console.log("Firebase init:", e);
+}
+
+// 2. LOGIN & SIGNUP LOGIC
+let currentUser = "@jagadeesh";
+let isSignupMode = false;
+let memoryAccounts = {};
+
+const authScreen = document.getElementById("authScreen");
+const authUsername = document.getElementById("authUsername");
+const authPassword = document.getElementById("authPassword");
+const authSubmitBtn = document.getElementById("authSubmitBtn");
+const authToggleBtn = document.getElementById("authToggleBtn");
+const authSwitchText = document.getElementById("authSwitchText");
+const authSubtitle = document.getElementById("authSubtitle");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const authErrorMsg = document.createElement("p");
+authErrorMsg.style.cssText = "color:#ff5c8a; font-size:12px; text-align:center; min-height:16px;";
+if (authSubmitBtn && authSubmitBtn.parentNode) {
+  authSubmitBtn.parentNode.insertBefore(authErrorMsg, authSubmitBtn);
+}
+
+function safeGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function safeSet(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) {}
+}
+function safeRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+}
+
+function applyUserSession(handle) {
+  currentUser = handle;
+  if (authScreen) authScreen.classList.add("hidden");
+  const profileNameEl = document.querySelector(".profile-info h2");
+  const profileAvatarEl = document.querySelector(".profile-avatar");
+  if (profileNameEl) profileNameEl.textContent = handle;
+  if (profileAvatarEl) profileAvatarEl.textContent = handle.replace("@", "")[0].toUpperCase();
+  if (typeof renderFeed === "function") renderFeed();
+}
+
+if (authToggleBtn) {
+  authToggleBtn.addEventListener("click", () => {
+    isSignupMode = !isSignupMode;
+    authErrorMsg.textContent = "";
+    authSubmitBtn.textContent = isSignupMode ? "Create Account" : "Log In";
+    authSubtitle.textContent = isSignupMode
+      ? "Create your ZYLOOP account"
+      : "Sign in to continue your loop";
+    authSwitchText.textContent = isSignupMode
+      ? "Already have an account?"
+      : "New to ZYLOOP?";
+    authToggleBtn.textContent = isSignupMode ? "Log In" : "Sign Up";
+  });
+}
+
+if (authSubmitBtn) {
+  authSubmitBtn.addEventListener("click", () => {
+    authErrorMsg.textContent = "";
+    const rawUser = (authUsername.value || "").trim().toLowerCase().replace(/\s+/g, "");
+    const pass = (authPassword.value || "").trim();
+
+    if (!rawUser) {
+      authErrorMsg.textContent = "Username type pannunga!";
+      return;
+    }
+    if (pass.length < 4) {
+      authErrorMsg.textContent = "Password kammiyaa 4 letters/numbers podunga!";
+      return;
+    }
+
+    const handle = rawUser.startsWith("@") ? rawUser : `@${rawUser}`;
+    let accounts = memoryAccounts;
+    try {
+      accounts = JSON.parse(safeGet("zyloopAccounts") || "{}");
+    } catch (e) {}
+
+    if (isSignupMode && accounts[handle]) {
+      authErrorMsg.textContent = "Indha username already irukku! Vera name podunga.";
+      return;
+    }
+
+    if (!isSignupMode && accounts[handle] && accounts[handle] !== pass) {
+      authErrorMsg.textContent = "Password thappu! Thirumba try pannunga.";
+      return;
+    }
+
+    accounts[handle] = pass;
+    memoryAccounts = accounts;
+    safeSet("zyloopAccounts", JSON.stringify(accounts));
+    safeSet("zyloopUser", handle);
+    applyUserSession(handle);
+
+    authUsername.value = "";
+    authPassword.value = "";
+  });
+}
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", () => {
+    safeRemove("zyloopUser");
+    if (authScreen) authScreen.classList.remove("hidden");
+    switchView("home");
+  });
+}
+
+// 3. APP VIEWS & ELEMENTS
+const views = {
+  home: document.getElementById("homeView"),
+  search: document.getElementById("searchView"),
+  reels: document.getElementById("reelsView"),
+  messages: document.getElementById("messagesView"),
+  profile: document.getElementById("profileView")
+};
+
+const navBtns = {
+  home: document.getElementById("navHome"),
+  search: document.getElementById("navSearch"),
+  reels: document.getElementById("navReels"),
+  profile: document.getElementById("navProfile")
+};
+
+const feed = document.getElementById("feed");
+const profileGrid = document.getElementById("profileGrid");
+const postCount = document.getElementById("postCount");
+const searchInput = document.getElementById("searchInput");
+const searchResults = document.getElementById("searchResults");
+const exploreGrid = document.getElementById("exploreGrid");
+const reelsContainer = document.getElementById("reelsContainer");
+
+const openMessagesBtn = document.getElementById("openMessagesBtn");
+const backFromMsgBtn = document.getElementById("backFromMsgBtn");
+const backToChatsBtn = document.getElementById("backToChatsBtn");
+const chatListScreen = document.getElementById("chatListScreen");
+const chatRoomScreen = document.getElementById("chatRoomScreen");
+const chatList = document.getElementById("chatList");
+const chatMessages = document.getElementById("chatMessages");
+const activeChatName = document.getElementById("activeChatName");
+const activeChatAvatar = document.getElementById("activeChatAvatar");
+const chatTextInput = document.getElementById("chatTextInput");
+const sendChatBtn = document.getElementById("sendChatBtn");
+
+const uploadModal = document.getElementById("uploadModal");
+const navAdd = document.getElementById("navAdd");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const typePostBtn = document.getElementById("typePostBtn");
+const typeReelBtn = document.getElementById("typeReelBtn");
+const mediaInput = document.getElementById("mediaInput");
+const captionInput = document.getElementById("captionInput");
+const shareBtn = document.getElementById("shareBtn");
+
+let uploadMode = "post";
+let currentChatUser = null;
+
+// Sample Data
+const users = [
+  { handle: "@jagadeesh", bio: "Creator of ZYLOOP 🚀" },
+  { handle: "@arjun", bio: "Gamer & Editor 🎮" },
+  { handle: "@priya", bio: "Travel & Photography 📸" },
+  { handle: "@vicky", bio: "Music lover 🎧" },
+  { handle: "@divya", bio: "UI Designer ✨" }
+];
+
+const posts = [
+  {
+    id: 1,
+    user: "@jagadeesh",
+    image: "https://picsum.photos/500/420?random=11",
+    caption: "Welcome to ZYLOOP! First official post.",
+    likes: 24,
+    liked: false,
+    comments: ["Mass design bro!"]
+  },
+  {
+    id: 2,
+    user: "@arjun",
+    image: "https://picsum.photos/500/420?random=12",
+    caption: "Evening vibes in Chennai 🌇",
+    likes: 41,
+    liked: false,
+    comments: []
+  }
+];
+
+const reels = [
+  {
+    id: 101,
+    user: "@jagadeesh",
+    video: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+    caption: "ZYLOOP Reels is live! 🔥",
+    likes: 120,
+    liked: false
+  },
+  {
+    id: 102,
+    user: "@priya",
+    video: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4",
+    caption: "Weekend mood ✨ #zyloop",
+    likes: 85,
+    liked: false
+  }
+];
+
+const chats = {
+  "@arjun": [
+    { from: "them", text: "Bro ZYLOOP app super-aa irukku!" },
+    { from: "me", text: "Thanks macha! Reels & Chat ippo add panniten." }
+  ],
+  "@priya": [
+    { from: "them", text: "Hey! New logo neon look vera level 🔥" }
+  ],
+  "@vicky": [
+    { from: "them", text: "Naanum ZYLOOP join panniten!" }
+  ]
+};
+
+// Switch Views
+function switchView(name) {
+  Object.keys(views).forEach((key) => {
+    if (views[key]) views[key].classList.toggle("hidden", key !== name);
+  });
+  Object.keys(navBtns).forEach((key) => {
+    if (navBtns[key]) navBtns[key].classList.toggle("active", key === name);
+  });
+  if (name === "messages") {
+    if (chatListScreen) chatListScreen.classList.remove("hidden");
+    if (chatRoomScreen) chatRoomScreen.classList.add("hidden");
+    renderChatList();
+  }
+}
+
+if (navBtns.home) navBtns.home.addEventListener("click", () => switchView("home"));
+if (navBtns.search) navBtns.search.addEventListener("click", () => { switchView("search"); renderExplore(); });
+if (navBtns.reels) navBtns.reels.addEventListener("click", () => { switchView("reels"); renderReels(); });
+if (navBtns.profile) navBtns.profile.addEventListener("click", () => switchView("profile"));
+if (openMessagesBtn) openMessagesBtn.addEventListener("click", () => switchView("messages"));
+if (backFromMsgBtn) backFromMsgBtn.addEventListener("click", () => switchView("home"));
+
+// Compress Image Helper
+function compressImage(file, callback) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxWidth = 600;
+      const scale = Math.min(1, maxWidth / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL("image/jpeg", 0.65));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Render Feed & Profile
+function renderFeed() {
+  if (!feed) return;
+  feed.innerHTML = "";
+  if (profileGrid) profileGrid.innerHTML = "";
+
+  posts.forEach((post) => {
+    const card = document.createElement("article");
+    card.className = "post";
+    card.innerHTML = `
+      <div class="post-header">
+        <div class="mini-avatar">${post.user.replace("@", "")[0].toUpperCase()}</div>
+        <span>${post.user}</span>
+      </div>
+      <img src="${post.image}" class="post-img" alt="Post">
+      <div class="post-actions">
+        <button class="action-btn ${post.liked ? "liked" : ""}" onclick="toggleLike(${post.id})">
+          ${post.liked ? "♥" : "♡"} ${post.likes}
+        </button>
+        <span class="action-btn">💬 ${post.comments.length}</span>
+      </div>
+      <p class="caption"><strong>${post.user}</strong> ${post.caption}</p>
+      <div class="comments-list">
+        ${post.comments.map((c) => `<p>• ${c}</p>`).join("")}
+      </div>
+      <div class="comment-box">
+        <input type="text" id="comment-${post.id}" placeholder="Add a comment...">
+        <button onclick="addComment(${post.id})">Post</button>
+      </div>
+    `;
+    feed.appendChild(card);
+
+    if (post.user === currentUser && profileGrid) {
+      const img = document.createElement("img");
+      img.src = post.image;
+      profileGrid.appendChild(img);
+    }
+  });
+
+  if (postCount) {
+    postCount.textContent = posts.filter((p) => p.user === currentUser).length;
+  }
+}
+
+function toggleLike(id) {
+  const post = posts.find((p) => p.id === id);
+  if (!post) return;
+  post.liked = !post.liked;
+  post.likes += post.liked ? 1 : -1;
+  renderFeed();
+  if (db && post.docId) {
+    db.collection("posts").doc(post.docId).update({ likes: post.likes, liked: post.liked });
+  }
+}
+
+function addComment(id) {
+  const input = document.getElementById(`comment-${id}`);
+  const text = input ? input.value.trim() : "";
+  if (!text) return;
+  const post = posts.find((p) => p.id === id);
+  if (!post) return;
+  post.comments.push(text);
+  renderFeed();
+  if (db && post.docId) {
+    db.collection("posts").doc(post.docId).update({ comments: post.comments });
+  }
+}
+
+// Search & Explore
+function renderExplore() {
+  if (!exploreGrid) return;
+  exploreGrid.innerHTML = "";
+  for (let i = 20; i < 29; i++) {
+    const img = document.createElement("img");
+    img.src = `https://picsum.photos/300?random=${i}`;
+    exploreGrid.appendChild(img);
+  }
+}
+
+if (searchInput) {
+  searchInput.addEventListener("input", () => {
+    const q = searchInput.value.trim().toLowerCase();
+    searchResults.innerHTML = "";
+    if (!q) return;
+
+    const matchedUsers = users.filter(
+      (u) => u.handle.toLowerCase().includes(q) || u.bio.toLowerCase().includes(q)
+    );
+
+    if (matchedUsers.length === 0) {
+      searchResults.innerHTML = `<p style="color:#888; font-size:13px;">No users found.</p>`;
+      return;
+    }
+
+    matchedUsers.forEach((u) => {
+      const row = document.createElement("div");
+      row.className = "search-user-row";
+      row.innerHTML = `
+        <div class="search-user-left">
+          <div class="mini-avatar">${u.handle[1].toUpperCase()}</div>
+          <div>
+            <strong>${u.handle}</strong>
+            <p style="font-size:12px; color:#9e9eb8;">${u.bio}</p>
+          </div>
+        </div>
+        <button class="neon-btn" style="padding:6px 12px; font-size:12px;">Follow</button>
+      `;
+      searchResults.appendChild(row);
+    });
+  });
+}
+
+// Reels
+function renderReels() {
+  if (!reelsContainer) return;
+  reelsContainer.innerHTML = "";
+  reels.forEach((reel) => {
+    const card = document.createElement("div");
+    card.className = "reel-card";
+    card.innerHTML = `
+      <video class="reel-video" controls playsinline loop preload="auto"></video>
+      <div class="reel-overlay" style="bottom: 68px;">
+        <h4>${reel.user}</h4>
+        <p>${reel.caption}</p>
+      </div>
+      <div class="reel-side-actions" style="bottom: 72px;">
+        <button class="reel-action-btn" onclick="toggleReelLike(${reel.id})">
+          <span>${reel.liked ? "❤️" : "🤍"}</span>
+          <span class="reel-action-count">${reel.likes}</span>
+        </button>
+        <button class="reel-action-btn">💬</button>
+        <button class="reel-action-btn">↗️</button>
+      </div>
+    `;
+    const videoEl = card.querySelector(".reel-video");
+    videoEl.src = reel.video;
+    videoEl.muted = true;
+    reelsContainer.appendChild(card);
+    videoEl.play().catch(() => {});
+  });
+}
+
+function toggleReelLike(id) {
+  const reel = reels.find((r) => r.id === id);
+  if (!reel) return;
+  reel.liked = !reel.liked;
+  reel.likes += reel.liked ? 1 : -1;
+  renderReels();
+}
+
+// Messages
+function renderChatList() {
+  if (!chatList) return;
+  chatList.innerHTML = "";
+  Object.keys(chats).forEach((user) => {
+    const lastMsg = chats[user][chats[user].length - 1]?.text || "Say hi!";
+    const row = document.createElement("div");
+    row.className = "chat-row";
+    row.onclick = () => openChatRoom(user);
+    row.innerHTML = `
+      <div class="mini-avatar">${user[1].toUpperCase()}</div>
+      <div class="chat-row-info">
+        <h4>${user}</h4>
+        <p>${lastMsg}</p>
+      </div>
+    `;
+    chatList.appendChild(row);
+  });
+}
+
+function openChatRoom(user) {
+  currentChatUser = user;
+  activeChatName.textContent = user;
+  activeChatAvatar.textContent = user[1].toUpperCase();
+  chatListScreen.classList.add("hidden");
+  chatRoomScreen.classList.remove("hidden");
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  chatMessages.innerHTML = "";
+  (chats[currentChatUser] || []).forEach((m) => {
+    const bubble = document.createElement("div");
+    bubble.className = `msg-bubble ${m.from}`;
+    bubble.textContent = m.text;
+    chatMessages.appendChild(bubble);
+  });
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+if (sendChatBtn) {
+  sendChatBtn.addEventListener("click", () => {
+    const text = chatTextInput.value.trim();
+    if (!text || !currentChatUser) return;
+    chats[currentChatUser].push({ from: "me", text });
+    chatTextInput.value = "";
+    renderChatMessages();
+  });
+}
+
+if (backToChatsBtn) {
+  backToChatsBtn.addEventListener("click", () => {
+    chatRoomScreen.classList.add("hidden");
+    chatListScreen.classList.remove("hidden");
+    renderChatList();
+  });
+}
+
+// Upload Modal
+if (navAdd) navAdd.addEventListener("click", () => uploadModal.classList.remove("hidden"));
+if (closeModalBtn) closeModalBtn.addEventListener("click", () => uploadModal.classList.add("hidden"));
+
+if (typePostBtn) {
+  typePostBtn.addEventListener("click", () => {
+    uploadMode = "post";
+    typePostBtn.classList.add("active");
+    typeReelBtn.classList.remove("active");
+    mediaInput.accept = "image/*";
+  });
+}
+
+if (typeReelBtn) {
+  typeReelBtn.addEventListener("click", () => {
+    uploadMode = "reel";
+    typeReelBtn.classList.add("active");
+    typePostBtn.classList.remove("active");
+    mediaInput.accept = "video/*";
+  });
+}
+
+if (shareBtn) {
+  shareBtn.addEventListener("click", () => {
+    const file = mediaInput.files[0];
+    const caption = captionInput.value.trim();
+    if (!file) return;
+
+    if (uploadMode === "post") {
+      compressImage(file, (compressedUrl) => {
+        const newPost = {
+          id: Date.now(),
+          user: currentUser,
+          image: compressedUrl,
+          caption: caption || "New post on ZYLOOP!",
+          likes: 0,
+          liked: false,
+          comments: [],
+          createdAt: Date.now()
+        };
+
+        if (db) {
+          db.collection("posts").add(newPost).catch(() => {
+            posts.unshift(newPost);
+            renderFeed();
+          });
+        } else {
+          posts.unshift(newPost);
+          renderFeed();
+        }
+
+        switchView("home");
+        mediaInput.value = "";
+        captionInput.value = "";
+        uploadModal.classList.add("hidden");
+      });
+    } else {
+      const addReel = (videoSrc) => {
+        reels.unshift({
+          id: Date.now(),
+          user: currentUser,
+          video: videoSrc,
+          caption: caption || "New ZYLOOP Reel! 🔥",
+          likes: 0,
+          liked: false
+        });
+        renderReels();
+        switchView("reels");
+        mediaInput.value = "";
+        captionInput.value = "";
+        uploadModal.classList.add("hidden");
+      };
+
+      if (file.size < 15 * 1024 * 1024) {
+        const reader = new FileReader();
+        reader.onload = (e) => addReel(e.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        addReel(URL.createObjectURL(file));
+      }
+    }
+  });
+}
+
+// Stories / Loops
+const storyFileInput = document.getElementById("storyFileInput");
+const storyViewer = document.getElementById("storyViewer");
+const storyImage = document.getElementById("storyImage");
+const storyUsername = document.getElementById("storyUsername");
+const storyAvatar = document.getElementById("storyAvatar");
+const storyProgressBar = document.getElementById("storyProgressBar");
+const closeStoryBtn = document.getElementById("closeStoryBtn");
+const changeStoryBtn = document.getElementById("changeStoryBtn");
+
+let myStoryUrl = null;
+let storyTimer = null;
+const loopItems = document.querySelectorAll(".loops-bar .loop-item");
+
+function openStory(handle, imgUrl, isMine) {
+  if (!storyViewer) return;
+  storyUsername.textContent = handle;
+  storyAvatar.textContent = handle.replace("@", "")[0].toUpperCase();
+  storyImage.src = imgUrl;
+  if (changeStoryBtn) changeStoryBtn.classList.toggle("hidden", !isMine);
+  storyViewer.classList.remove("hidden");
+
+  storyProgressBar.style.transition = "none";
+  storyProgressBar.style.width = "0%";
+  setTimeout(() => {
+    storyProgressBar.style.transition = "width 5s linear";
+    storyProgressBar.style.width = "100%";
+  }, 50);
+
+  clearTimeout(storyTimer);
+  storyTimer = setTimeout(closeStory, 5100);
+}
+
+function closeStory() {
+  clearTimeout(storyTimer);
+  if (storyViewer) storyViewer.classList.add("hidden");
+}
+
+if (closeStoryBtn) closeStoryBtn.addEventListener("click", closeStory);
+if (changeStoryBtn) {
+  changeStoryBtn.addEventListener("click", () => {
+    closeStory();
+    if (storyFileInput) storyFileInput.click();
+  });
+}
+
+loopItems.forEach((item, index) => {
+  item.addEventListener("click", () => {
+    if (index === 0) {
+      if (myStoryUrl) {
+        openStory(currentUser, myStoryUrl, true);
+      } else if (storyFileInput) {
+        storyFileInput.click();
+      }
+    } else {
+      const name = item.querySelector("p").textContent.trim();
+      const storyPic = `https://picsum.photos/500/800?random=${index + 30}`;
+      openStory(`@${name}`, storyPic, false);
+    }
+  });
+});
+
+if (storyFileInput) {
+  storyFileInput.addEventListener("change", () => {
+    const file = storyFileInput.files[0];
+    if (!file) return;
+    myStoryUrl = URL.createObjectURL(file);
+    const myRing = loopItems[0].querySelector(".loop-ring");
+    myRing.classList.add("active");
+    myRing.innerHTML = `<img src="${myStoryUrl}" alt="My Loop">`;
+    openStory(currentUser, myStoryUrl, true);
+    storyFileInput.value = "";
+  });
+}
+
+// Realtime Online Posts Sync
+if (db) {
+  db.collection("posts")
+    .orderBy("createdAt", "desc")
+    .onSnapshot((snapshot) => {
+      const onlinePosts = [];
+      snapshot.forEach((doc) => {
+        onlinePosts.push({ docId: doc.id, ...doc.data() });
+      });
+      if (onlinePosts.length > 0) {
+        posts.length = 0;
+        onlinePosts.forEach((p) => posts.push(p));
+        renderFeed();
+      }
+    });
+}
+
+// Initial Load
+const savedUser = safeGet("zyloopUser");
+if (savedUser) {
+  applyUserSession(savedUser);
+} else {
+  renderFeed();
+}
