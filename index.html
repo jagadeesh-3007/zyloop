@@ -1,199 +1,104 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>ZYLOOP</title>
-  <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0b0b10">
-  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="manifest" href="manifest.json?v=10" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: #0b0d10;
+      color: #f5f5f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overscroll-behavior-y: contain;
+      overflow-x: hidden;
+      min-height: 100dvh;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select { -webkit-user-select: text; user-select: text; font-family: inherit; }
+    button { font-family: inherit; cursor: pointer; }
+    button:active { transform: scale(0.95); opacity: 0.8; transition: transform 0.08s ease; }
+    ::-webkit-scrollbar { display: none; }
 
+    #appShell { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: #0b0d10; position: relative; }
+    .screen { display: none; min-height: 100dvh; padding-bottom: 64px; }
+    .screen.active { display: block; }
+
+    /* Bottom Navigation */
+    #igBottomNav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; height: 54px;
+      background: #0b0d10; border-top: 1px solid #1c2026;
+      display: flex; align-items: center; justify-content: space-around;
+      z-index: 500; padding-bottom: env(safe-area-inset-bottom);
+    }
+    #igBottomNav button {
+      background: transparent; border: none; color: #c9d1d9;
+      display: flex; align-items: center; justify-content: center;
+      padding: 6px 12px; position: relative;
+    }
+    #igBottomNav button.active { color: #ffffff; }
+
+    /* Rainbow Story Ring */
+    .ig-ring {
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      padding: 2.5px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ig-ring-cf {
+      background: #22c55e;
+      padding: 2.5px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ig-ring-empty {
+      background: #262a30;
+      padding: 2px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Slide Animations */
+    @keyframes slideRightIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    @keyframes slideUpIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes storyBarFill { from { width: 0%; } to { width: 100%; } }
+    .slide-page {
+      position: fixed; inset: 0; background: #0b0d10; z-index: 900;
+      overflow-y: auto; animation: slideRightIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bottom-sheet-wrap {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 950;
+      display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .bottom-sheet-box {
+      background: #1c1f26; border-top-left-radius: 18px; border-top-right-radius: 18px;
+      padding: 10px 0 26px; animation: slideUpIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 82dvh; overflow-y: auto;
+    }
+
+    /* Image Filters */
+    .flt-clarendon { filter: contrast(1.2) saturate(1.35); }
+    .flt-juno { filter: sepia(0.2) contrast(1.15) saturate(1.4); }
+    .flt-lark { filter: brightness(1.1) contrast(0.95) saturate(1.15); }
+    .flt-moon { filter: grayscale(1) contrast(1.15); }
+    .flt-vivid { filter: saturate(1.6) contrast(1.1); }
+  </style>
 </head>
 <body>
+  <div id="appShell"></div>
 
-  <!-- LOGIN / SIGNUP SCREEN -->
-  <div id="authScreen" class="auth-screen">
-    <div class="auth-card">
-      <img src="logo.png" alt="ZYLOOP" class="auth-logo" onerror="this.style.display='none'">
-      <h1 class="brand-text">ZYLOOP</h1>
-      <p class="auth-sub" id="authSubtitle">Sign in to continue your loop</p>
-
-      <input type="text" id="authUsername" placeholder="Username (e.g. jagadeesh)">
-      <input type="password" id="authPassword" placeholder="Password">
-
-      <button id="authSubmitBtn" class="neon-btn full-btn">Log In</button>
-
-      <p class="auth-switch">
-        <span id="authSwitchText">New to ZYLOOP?</span>
-        <button id="authToggleBtn" class="link-btn">Sign Up</button>
-      </p>
-    </div>
-  </div>
-
-  <!-- TOP HEADER -->
-  <header class="topbar" id="topbar">
-    <div class="brand">
-      <img src="logo.png" alt="ZYLOOP" class="brand-logo" onerror="this.style.display='none'">
-      <span class="brand-text">ZYLOOP</span>
-    </div>
-    <button id="openMessagesBtn" class="msg-icon-btn" title="Messages">
-      💭 <span class="badge">2</span>
-    </button>
-  </header>
-
-  <!-- 1. HOME VIEW -->
-  <div id="homeView" class="view">
-    <section class="loops-bar">
-      <div class="loop-item">
-        <div class="loop-ring"><span>+</span></div>
-        <p>Your Loop</p>
-      </div>
-      <div class="loop-item">
-        <div class="loop-ring active"><img src="https://picsum.photos/100?random=1" alt=""></div>
-        <p>arjun</p>
-      </div>
-      <div class="loop-item">
-        <div class="loop-ring active"><img src="https://picsum.photos/100?random=2" alt=""></div>
-        <p>priya</p>
-      </div>
-      <div class="loop-item">
-        <div class="loop-ring active"><img src="https://picsum.photos/100?random=3" alt=""></div>
-        <p>vicky</p>
-      </div>
-      <div class="loop-item">
-        <div class="loop-ring active"><img src="https://picsum.photos/100?random=4" alt=""></div>
-        <p>divya</p>
-      </div>
-    </section>
-
-    <main id="feed"></main>
-  </div>
-
-  <!-- 2. SEARCH VIEW -->
-  <div id="searchView" class="view hidden">
-    <div class="search-box-wrap">
-      <input type="text" id="searchInput" placeholder="🔍 Search users or posts...">
-    </div>
-    <div id="searchResults" class="search-results"></div>
-    <h4 class="section-title">Explore ZYLOOP</h4>
-    <div id="exploreGrid" class="explore-grid"></div>
-  </div>
-
-  <!-- 3. REELS VIEW -->
-  <div id="reelsView" class="view hidden">
-    <div id="reelsContainer" class="reels-container"></div>
-  </div>
-
-  <!-- 4. MESSAGES VIEW (Chat List + Single Chat) -->
-  <div id="messagesView" class="view hidden">
-    <!-- Chat List -->
-    <div id="chatListScreen">
-      <div class="sub-header">
-        <button id="backFromMsgBtn" class="icon-btn">←</button>
-        <h3>Messages</h3>
-      </div>
-      <div id="chatList" class="chat-list"></div>
-    </div>
-
-    <!-- Active Chat Room -->
-    <div id="chatRoomScreen" class="hidden">
-      <div class="sub-header">
-        <button id="backToChatsBtn" class="icon-btn">←</button>
-        <div class="chat-user-title">
-          <div class="mini-avatar" id="activeChatAvatar">A</div>
-          <span id="activeChatName">@arjun</span>
-        </div>
-      </div>
-      <div id="chatMessages" class="chat-messages"></div>
-      <div class="chat-input-bar">
-        <input type="text" id="chatTextInput" placeholder="Message...">
-        <button id="sendChatBtn" class="neon-btn">Send</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5. PROFILE VIEW -->
-  <div id="profileView" class="view hidden">
-    <section class="profile-header">
-      <div class="profile-avatar">Z</div>
-      <div class="profile-info">
-        <h2>@jagadeesh</h2>
-        <p class="bio">Creator of ZYLOOP 🚀</p>
-        <div class="stats">
-          <div><strong id="postCount">0</strong><span>Posts</span></div>
-          <div><strong>128</strong><span>Followers</span></div>
-          <div><strong>84</strong><span>Following</span></div>
-        </div>
-      </div>
-              <button id="logoutBtn" class="logout-btn">Log Out</button>
-
-    </section>
-    <div class="profile-grid" id="profileGrid"></div>
-  </div>
-
-  <!-- UPLOAD MODAL (Post or Reel) -->
-  <div id="uploadModal" class="modal hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>Create on ZYLOOP</h3>
-        <button id="closeModalBtn" class="icon-btn">✕</button>
-      </div>
-      <div class="upload-type-tabs">
-        <button id="typePostBtn" class="type-btn active">Photo Post</button>
-        <button id="typeReelBtn" class="type-btn">Video Reel</button>
-      </div>
-      <input type="file" id="mediaInput" accept="image/*">
-      <input type="text" id="captionInput" placeholder="Write a caption...">
-      <button id="shareBtn" class="neon-btn full-btn">Share Now</button>
-    </div>
-  </div>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <button id="navHome" class="nav-btn active">🏠<span>Home</span></button>
-    <button id="navSearch" class="nav-btn">🔍<span>Search</span></button>
-    <button id="navAdd" class="nav-btn add-circle">+</button>
-    <button id="navReels" class="nav-btn">🎬<span>Reels</span></button>
-    <button id="navProfile" class="nav-btn">👤<span>Profile</span></button>
-  </nav>
-  
-    <!-- STORY / LOOP VIEWER -->
-  <input type="file" id="storyFileInput" accept="image/*" class="hidden">
-
-  <div id="storyViewer" class="story-viewer hidden">
-    <div class="story-progress-track">
-      <div id="storyProgressBar" class="story-progress-bar"></div>
-    </div>
-    <div class="story-top">
-      <div class="story-user">
-        <div class="mini-avatar" id="storyAvatar">Z</div>
-        <span id="storyUsername">@jagadeesh</span>
-      </div>
-      <div class="story-top-btns">
-        <button id="changeStoryBtn" class="story-mini-btn hidden">+ New</button>
-        <button id="closeStoryBtn" class="icon-btn">✕</button>
-      </div>
-    </div>
-    <img id="storyImage" class="story-img" src="" alt="Loop Story">
-  </div>
-
+  <!-- Firebase SDKs (App, Firestore Database, Cloud Storage) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 
-        <script src="main.js?v=5"></script>
-  <script src="extra.js?v=5"></script>
-  <script src="pro.js?v=5"></script>
-  <script src="settings.js?v=5"></script>
-  <script src="ig_1000.js?v=5"></script>
-  
-  
+  <!-- Unified 1000% Instagram Clone Engine -->
+  <script src="app.js?v=10"></script>
+
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js?v=3").then((reg) => reg.update()).catch(() => {});
+      navigator.serviceWorker.register("sw.js?v=10").then((r) => r.update()).catch(() => {});
     }
   </script>
-
 </body>
 </html>
