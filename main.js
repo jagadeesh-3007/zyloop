@@ -1037,7 +1037,315 @@ if (sendChatBtn && sendChatBtn.parentNode) {
 if (navBtns.profile) navBtns.profile.addEventListener("click", updateFollowStats);
 if (authSubmitBtn) authSubmitBtn.addEventListener("click", () => setTimeout(() => { updateFollowStats(); syncOnlineUsers(); }, 150));
 setTimeout(() => { updateFollowStats(); syncOnlineUsers(); }, 250);
-  
+
+// 6. STORIES (24H LOOPS) + OWN POST DELETE + NOTIFICATIONS
+(function () {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const pageOpenedAt = Date.now();
+  let activeStories = [];
+
+  function timeAgo(ts) {
+    const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+    if (mins < 60) return mins + "m ago";
+    const hrs = Math.floor(mins / 60);
+    return hrs + "h ago";
+  }
+
+  // --- A) 24-HOUR STORIES (LOOPS) ---
+  function getLocalStories() {
+    try {
+      const raw = JSON.parse(safeGet("zyloopStories") || "[]");
+      return raw.filter((s) => Date.now() - s.createdAt < DAY_MS);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalStories(list) {
+    const valid = list.filter((s) => Date.now() - s.createdAt < DAY_MS);
+    safeSet("zyloopStories", JSON.stringify(valid));
+    activeStories = valid;
+  }
+
+  function renderStoriesBar() {
+    if (!feed || !feed.parentNode) return;
+    let bar = document.getElementById("zyloopStoriesBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "zyloopStoriesBar";
+      bar.style.cssText = "display:flex; gap:12px; overflow-x:auto; padding:10px 12px; margin-bottom:8px; border-bottom:1px solid #222233; scrollbar-width:none;";
+      feed.parentNode.insertBefore(bar, feed);
+    }
+
+    const me = currentUser || "@jagadeesh";
+    let html = `
+      <label style="flex:0 0 auto; display:flex; flex-direction:column; align-items:center; width:64px; cursor:pointer;">
+        <div style="width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg,#a855f7,#ec4899); padding:2px; display:flex; align-items:center; justify-content:center;">
+          <div style="width:100%; height:100%; border-radius:50%; background:#12121c; display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff; font-weight:bold;">+</div>
+        </div>
+        <span style="font-size:11px; color:#ccc; margin-top:4px; white-space:nowrap;">Your Loop</span>
+        <input type="file" id="zyloopStoryInput" accept="image/*" style="display:none;">
+      </label>
+    `;
+
+    activeStories.forEach((s) => {
+      const label = s.user === me ? "You" : s.user.replace("@", "");
+      html += `
+        <div onclick="window.openZyloopStory('${s.id}')" style="flex:0 0 auto; display:flex; flex-direction:column; align-items:center; width:64px; cursor:pointer;">
+          <div style="width:56px; height:56px; border-radius:50%; background:linear-gradient(45deg,#d946ef,#06b6d4); padding:2px;">
+            <img src="${s.image}" style="width:100%; height:100%; object-fit:cover; border-radius:50%; border:2px solid #0d0d14;">
+          </div>
+          <span style="font-size:11px; color:#e2e2f0; margin-top:4px; max-width:62px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${label}</span>
+        </div>
+      `;
+    });
+
+    bar.innerHTML = html;
+
+    const storyInput = document.getElementById("zyloopStoryInput");
+    if (storyInput) {
+      storyInput.addEventListener("change", () => {
+        const file = storyInput.files[0];
+        if (!file) return;
+        const handleData = (dataUrl) => {
+          const newStory = {
+            id: String(Date.now()),
+            user: currentUser || "@jagadeesh",
+            image: dataUrl,
+            createdAt: Date.now()
+          };
+          const updated = [newStory, ...activeStories];
+          saveLocalStories(updated);
+          renderStoriesBar();
+          if (db) {
+            db.collection("zyloop_stories").doc(newStory.id).set(newStory).catch(() => {});
+          }
+        };
+        if (typeof compressImage === "function") {
+          compressImage(file, handleData);
+        } else {
+          const reader = new FileReader();
+          reader.onload = (ev) => handleData(ev.target.result);
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+  }
+
+  window.openZyloopStory = function (storyId) {
+    const story = activeStories.find((s) => String(s.id) === String(storyId));
+    if (!story) return;
+    let viewer = document.getElementById("zyloopStoryViewer");
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.id = "zyloopStoryViewer";
+      viewer.style.cssText = "position:fixed; inset:0; background:rgba(8,8,14,0.96); z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;";
+      document.body.appendChild(viewer);
+    }
+    const isMine = story.user === currentUser;
+    viewer.innerHTML = `
+      <div style="width:100%; max-width:400px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <strong style="color:#fff; font-size:14px;">${story.user}</strong>
+          <span style="color:#9e9eb8; font-size:12px; margin-left:6px;">${timeAgo(story.createdAt)}</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          ${isMine ? `<button onclick="window.deleteZyloopStory('${story.id}')" style="background:#ff4d6d; border:none; color:#fff; padding:5px 10px; border-radius:8px; font-size:12px;">Delete</button>` : ""}
+          <button onclick="window.closeZyloopStory()" style="background:#252536; border:none; color:#fff; width:30px; height:30px; border-radius:50%; font-size:16px;">✕</button>
+        </div>
+      </div>
+      <img src="${story.image}" style="max-width:100%; max-height:75vh; border-radius:16px; border:1px solid #2e2e44; object-fit:contain;">
+    `;
+    viewer.style.display = "flex";
+  };
+
+  window.closeZyloopStory = function () {
+    const viewer = document.getElementById("zyloopStoryViewer");
+    if (viewer) viewer.style.display = "none";
+  };
+
+  window.deleteZyloopStory = function (storyId) {
+    const updated = activeStories.filter((s) => String(s.id) !== String(storyId));
+    saveLocalStories(updated);
+    window.closeZyloopStory();
+    renderStoriesBar();
+    if (db) {
+      db.collection("zyloop_stories").doc(String(storyId)).delete().catch(() => {});
+    }
+  };
+
+  activeStories = getLocalStories();
+  if (db) {
+    db.collection("zyloop_stories").onSnapshot((snap) => {
+      const map = new Map();
+      getLocalStories().forEach((s) => map.set(String(s.id), s));
+      snap.forEach((doc) => {
+        const d = doc.data();
+        if (d && d.image && Date.now() - d.createdAt < DAY_MS) {
+          map.set(String(d.id || doc.id), { ...d, id: String(d.id || doc.id) });
+        }
+      });
+      const merged = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+      saveLocalStories(merged);
+      renderStoriesBar();
+    });
+  }
+
+  // --- B) OWN POST DELETE OPTION ---
+  function injectDeleteButtons() {
+    if (!feed) return;
+    const cards = feed.querySelectorAll(".post");
+    cards.forEach((card) => {
+      if (card.querySelector(".zyloop-del-post")) return;
+      const likeBtn = card.querySelector('[onclick^="toggleLike("]');
+      const match = likeBtn ? likeBtn.getAttribute("onclick").match(/toggleLike\((\d+)\)/) : null;
+      const postId = match ? Number(match[1]) : null;
+      const postObj = Array.isArray(posts) ? posts.find((p) => p.id === postId) : null;
+
+      const isOwner = (postObj && postObj.user === currentUser) || (!postObj && currentUser && card.textContent.includes(currentUser));
+      if (!isOwner || !postId) return;
+
+      const header = card.querySelector(".post-header") || card.firstElementChild;
+      if (!header) return;
+      header.style.display = "flex";
+      header.style.alignItems = "center";
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "zyloop-del-post";
+      delBtn.textContent = "🗑️";
+      delBtn.title = "Delete Post";
+      delBtn.style.cssText = "margin-left:auto; background:transparent; border:none; font-size:16px; cursor:pointer; padding:4px 8px; opacity:0.85;";
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!confirm("Delete this post?")) return;
+        if (Array.isArray(posts)) {
+          const idx = posts.findIndex((p) => p.id === postId);
+          if (idx > -1) posts.splice(idx, 1);
+          safeSet("zyloopPosts", JSON.stringify(posts));
+        }
+        if (db) {
+          db.collection("posts").doc(String(postId)).delete().catch(() => {});
+          db.collection("posts").where("id", "==", postId).get().then((snap) => {
+            snap.forEach((doc) => doc.ref.delete());
+          }).catch(() => {});
+        }
+        renderFeed();
+      });
+      header.appendChild(delBtn);
+    });
+  }
+
+  if (typeof renderFeed === "function") {
+    const originalRenderFeed = renderFeed;
+    renderFeed = function () {
+      originalRenderFeed.apply(this, arguments);
+      injectDeleteButtons();
+      renderStoriesBar();
+    };
+  }
+
+  // --- C) NOTIFICATIONS BELL & DRAWER ---
+  function getNotifs() {
+    try {
+      const list = JSON.parse(safeGet(`zyloopNotifs_${currentUser}`) || "[]");
+      if (list.length === 0) {
+        return [{ id: 1, text: "🚀 Welcome to ZYLOOP! Post a 24h Loop or chat live with friends.", time: Date.now(), unread: true }];
+      }
+      return list;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function addNotif(text) {
+    const list = getNotifs();
+    list.unshift({ id: Date.now(), text, time: Date.now(), unread: true });
+    safeSet(`zyloopNotifs_${currentUser}`, JSON.stringify(list.slice(0, 30)));
+    updateNotifBadge();
+  }
+
+  function updateNotifBadge() {
+    const badge = document.getElementById("zyloopNotifDot");
+    if (!badge) return;
+    const hasUnread = getNotifs().some((n) => n.unread);
+    badge.style.display = hasUnread ? "block" : "none";
+  }
+
+  function setupNotificationsUI() {
+    if (document.getElementById("zyloopNotifBtn")) return;
+    const header = document.querySelector("header, .top-bar, .app-header");
+    const btn = document.createElement("button");
+    btn.id = "zyloopNotifBtn";
+    btn.innerHTML = `🔔<span id="zyloopNotifDot" style="display:none; position:absolute; top:2px; right:2px; width:8px; height:8px; border-radius:50%; background:#ec4899;"></span>`;
+
+    if (header) {
+      btn.style.cssText = "position:relative; background:transparent; border:none; font-size:19px; cursor:pointer; margin-right:8px; padding:4px;";
+      const msgBtn = header.querySelector("#openMessagesBtn, [onclick*='messages']");
+      if (msgBtn && msgBtn.parentNode) {
+        msgBtn.parentNode.insertBefore(btn, msgBtn);
+      } else {
+        header.appendChild(btn);
+      }
+    } else {
+      btn.style.cssText = "position:fixed; top:12px; right:56px; z-index:900; background:#1c1c2b; border:1px solid #2e2e44; border-radius:50%; width:36px; height:36px; font-size:16px; cursor:pointer;";
+      document.body.appendChild(btn);
+    }
+
+    const modal = document.createElement("div");
+    modal.id = "zyloopNotifModal";
+    modal.className = "modal hidden";
+    modal.innerHTML = `
+      <div class="modal-card" style="max-height:70vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3>Notifications</h3>
+          <div>
+            <button id="clearNotifsBtn" style="background:#262636; border:none; color:#ccc; padding:5px 10px; border-radius:8px; font-size:12px; margin-right:6px;">Clear</button>
+            <button id="closeNotifsBtn" style="background:#262636; border:none; color:#fff; padding:5px 10px; border-radius:8px; font-size:12px;">✕</button>
+          </div>
+        </div>
+        <div id="zyloopNotifList"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    btn.addEventListener("click", () => {
+      const list = getNotifs().map((n) => ({ ...n, unread: false }));
+      safeSet(`zyloopNotifs_${currentUser}`, JSON.stringify(list));
+      updateNotifBadge();
+      const container = document.getElementById("zyloopNotifList");
+      container.innerHTML = list.length
+        ? list.map((n) => `<div style="padding:10px; border-bottom:1px solid #232334; font-size:13px; color:#eee;">${n.text}<div style="font-size:11px; color:#888; margin-top:3px;">${timeAgo(n.time)}</div></div>`).join("")
+        : `<p style="color:#888; font-size:13px;">No notifications yet.</p>`;
+      modal.classList.remove("hidden");
+    });
+
+    document.getElementById("closeNotifsBtn").addEventListener("click", () => modal.classList.add("hidden"));
+    document.getElementById("clearNotifsBtn").addEventListener("click", () => {
+      safeSet(`zyloopNotifs_${currentUser}`, "[]");
+      document.getElementById("zyloopNotifList").innerHTML = `<p style="color:#888; font-size:13px;">No notifications yet.</p>`;
+      updateNotifBadge();
+    });
+
+    updateNotifBadge();
+  }
+
+  if (db) {
+    db.collection("chats").onSnapshot((snap) => {
+      snap.docChanges().forEach((change) => {
+        if (change.type === "modified" && currentUser && change.doc.id.includes(currentUser.toLowerCase())) {
+          addNotif("💬 New activity in your DM chat!");
+        }
+      });
+    });
+  }
+
+  setTimeout(() => {
+    renderStoriesBar();
+    injectDeleteButtons();
+    setupNotificationsUI();
+  }, 300);
+})();
+                           
 // Initial Load
 const savedUser = safeGet("zyloopUser");
 if (savedUser) {
