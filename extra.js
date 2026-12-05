@@ -673,3 +673,211 @@
     setupProfileExtraPack();
   }, 550);
 })();
+
+// 10. MOBILE ZOOM LOCK + COMPACT INSTAGRAM PROFILE LAYOUT
+(function () {
+  // 1) Global Mobile Viewport & Auto-Zoom Fix
+  let lockStyle = document.getElementById("zyloopMobileLockCss");
+  if (!lockStyle) {
+    lockStyle = document.createElement("style");
+    lockStyle.id = "zyloopMobileLockCss";
+    document.head.appendChild(lockStyle);
+  }
+  lockStyle.textContent = `
+    html, body {
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+      touch-action: pan-y;
+      -webkit-text-size-adjust: 100% !important;
+    }
+    * {
+      box-sizing: border-box !important;
+    }
+    .app-container, main, section, header, nav, .bottom-nav, .feed, .post, #profileScreen, .profile-screen {
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+    }
+    /* Prevents Android Chrome from zooming in when tapping any text box */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+    .post-img, img, video {
+      max-width: 100% !important;
+    }
+    /* Hide old stretched desktop-style button rows on Profile */
+    .profile-header, .profile-info {
+      max-width: 100% !important;
+      flex-wrap: wrap !important;
+    }
+  `;
+
+  // 2) Build Compact Instagram-Style Mobile Profile Header
+  function buildInstaMobileProfile() {
+    const profileAvatar = document.querySelector(".profile-avatar");
+    const profileStats = document.querySelector(".profile-stats");
+    const profileInfo = document.querySelector(".profile-info");
+    if (!profileAvatar || !profileStats) return;
+
+    const profileRoot = profileStats.parentElement;
+    if (!profileRoot) return;
+
+    // Hide old stretched button rows safely (keep them in DOM so clicks still work)
+    if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.parentNode) {
+      Array.from(logoutBtn.parentNode.children).forEach((el) => {
+        if (el.tagName === "BUTTON" || el.querySelector("button")) {
+          el.style.display = "none";
+        }
+      });
+    }
+    const oldHeader = profileAvatar.closest(".profile-header");
+    if (oldHeader && oldHeader !== profileRoot) {
+      oldHeader.style.display = "none";
+    }
+    if (profileInfo && profileInfo !== profileRoot) {
+      profileInfo.style.display = "none";
+    }
+    profileStats.style.display = "none";
+
+    // Extract current stats & profile info
+    const statBoxes = profileStats.children;
+    const postsCount = statBoxes[0] ? (statBoxes[0].querySelector("strong, span, h3, h4")?.textContent || "0") : "0";
+    const followersCount = statBoxes[1] ? (statBoxes[1].querySelector("strong, span, h3, h4")?.textContent || "130") : "130";
+    const followingCount = statBoxes[2] ? (statBoxes[2].querySelector("strong, span, h3, h4")?.textContent || "2") : "2";
+
+    const me = (typeof currentUser !== "undefined" && currentUser) ? currentUser : "@jagadeesh";
+    const savedProf = JSON.parse(safeGet(`zyloopProfile_${me}`) || "{}");
+    const bioText = savedProf.bio || "ZYLOOP Creator ✨";
+    const isVerified = safeGet(`zyloopVerified_${me}`) !== "false";
+
+    let instaCard = document.getElementById("zyloopInstaProfileCard");
+    if (!instaCard) {
+      instaCard = document.createElement("div");
+      instaCard.id = "zyloopInstaProfileCard";
+      instaCard.style.cssText = "width:100%; padding:10px 14px 6px; background:transparent;";
+      profileRoot.insertBefore(instaCard, profileRoot.firstChild);
+    }
+
+    const avatarHtml = savedProf.dp
+      ? `<img src="${savedProf.dp}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+      : `<span style="font-size:26px; font-weight:700; color:#fff;">${me.replace("@", "")[0].toUpperCase()}</span>`;
+
+    instaCard.innerHTML = `
+      <!-- Top Username & Menu Bar -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+          <strong style="font-size:17px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${me}</strong>
+          <span id="igVerifyToggle" style="font-size:14px; cursor:pointer;">${isVerified ? "☑️" : ""}</span>
+          <button id="igSwitchAccBtn" style="background:#1e1e2e; border:1px solid #32324a; color:#ddd; font-size:11px; padding:2px 8px; border-radius:10px; cursor:pointer;">▾ Switch</button>
+        </div>
+        <button id="igMenuDrawerBtn" style="background:transparent; border:none; color:#fff; font-size:22px; cursor:pointer; padding:2px 6px; line-height:1;">☰</button>
+      </div>
+
+      <!-- Avatar + 3 Stats Row (Exact Instagram Mobile Proportion) -->
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:10px;">
+        <div style="width:74px; height:74px; border-radius:50%; padding:2px; background:linear-gradient(135deg,#a855f7,#ec4899); flex-shrink:0;">
+          <div style="width:100%; height:100%; border-radius:50%; background:#141422; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid #0b0b12;">
+            ${avatarHtml}
+          </div>
+        </div>
+        <div style="flex:1; display:flex; justify-content:space-around; text-align:center;">
+          <div>
+            <div style="font-size:16px; font-weight:700; color:#fff;">${postsCount}</div>
+            <div style="font-size:12px; color:#a0a0b8;">Posts</div>
+          </div>
+          <div>
+            <div style="font-size:16px; font-weight:700; color:#fff;">${followersCount}</div>
+            <div style="font-size:12px; color:#a0a0b8;">Followers</div>
+          </div>
+          <div>
+            <div style="font-size:16px; font-weight:700; color:#fff;">${followingCount}</div>
+            <div style="font-size:12px; color:#a0a0b8;">Following</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Left-Aligned Bio -->
+      <div style="margin-bottom:12px;">
+        <div style="font-size:13px; color:#e4e4f2; line-height:1.35;">${bioText}</div>
+      </div>
+
+      <!-- 2 Clean Instagram Pill Buttons (50% / 50%) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;">
+        <button id="igEditProfileBtn" style="padding:8px 0; border-radius:8px; border:none; background:#232334; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Edit profile</button>
+        <button id="igSavedPostsBtn" style="padding:8px 0; border-radius:8px; border:none; background:#232334; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Saved 🔖</button>
+      </div>
+    `;
+
+    // Wire buttons to existing modals
+    document.getElementById("igSwitchAccBtn").onclick = () => {
+      const btn = document.getElementById("zyloopAccSwitchBtn");
+      if (btn) btn.click();
+    };
+
+    document.getElementById("igEditProfileBtn").onclick = () => {
+      const editBtn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === "Edit Profile");
+      if (editBtn) editBtn.click();
+    };
+
+    document.getElementById("igSavedPostsBtn").onclick = () => {
+      const sBtn = document.getElementById("zyloopSavedBtn");
+      if (sBtn) sBtn.click();
+    };
+
+    // Instagram Bottom-Sheet Settings Menu (☰)
+    let menuSheet = document.getElementById("zyloopIgSettingsSheet");
+    if (!menuSheet) {
+      menuSheet = document.createElement("div");
+      menuSheet.id = "zyloopIgSettingsSheet";
+      menuSheet.className = "modal hidden";
+      menuSheet.innerHTML = `
+        <div class="modal-card" style="width:92%; max-width:360px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid #26263a; padding-bottom:8px;">
+            <strong style="font-size:15px;">Settings & Activity</strong>
+            <button id="closeIgSheetBtn" style="background:#262636; border:none; color:#fff; padding:4px 9px; border-radius:8px;">✕</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button data-trigger="zyloopThemeBtn" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#fff; font-size:14px;">🎨 App Themes</button>
+            <button data-trigger="zyloopPrivacyBtn" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#fff; font-size:14px;">🔒 Account Privacy (Public / Private)</button>
+            <button data-trigger="zyloopCfManageBtn" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#4ade80; font-size:14px;">💚 Close Friends</button>
+            <button data-trigger="zyloopArchiveViewBtn" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#fff; font-size:14px;">🗄️ Archive</button>
+            <button data-trigger="zyloopBlockedViewBtn" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#1c1c2b; color:#fff; font-size:14px;">🛡️ Blocked Accounts</button>
+            <button id="igLogoutTrigger" style="text-align:left; padding:10px 12px; border-radius:10px; border:none; background:#2a151b; color:#f87171; font-size:14px; font-weight:600;">🚪 Log Out</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(menuSheet);
+
+      document.getElementById("closeIgSheetBtn").onclick = () => menuSheet.classList.add("hidden");
+      menuSheet.querySelectorAll("[data-trigger]").forEach((item) => {
+        item.onclick = () => {
+          menuSheet.classList.add("hidden");
+          const target = document.getElementById(item.getAttribute("data-trigger"));
+          if (target) target.click();
+        };
+      });
+      document.getElementById("igLogoutTrigger").onclick = () => {
+        menuSheet.classList.add("hidden");
+        if (typeof logoutBtn !== "undefined" && logoutBtn) logoutBtn.click();
+      };
+    }
+
+    document.getElementById("igMenuDrawerBtn").onclick = () => menuSheet.classList.remove("hidden");
+
+    // Edge-to-edge 2px Instagram grid gap
+    const gridWrap = document.getElementById("zyloopProfilePhotoGrid");
+    if (gridWrap) {
+      gridWrap.style.margin = "8px 0 0 0";
+      const gridBox = gridWrap.querySelector("div[style*='grid-template-columns']");
+      if (gridBox) {
+        gridBox.style.gap = "2px";
+        gridBox.querySelectorAll("img").forEach((img) => { img.style.borderRadius = "0px"; });
+      }
+    }
+  }
+
+  if (typeof navBtns !== "undefined" && navBtns.profile) {
+    navBtns.profile.addEventListener("click", () => setTimeout(buildInstaMobileProfile, 80));
+  }
+  setTimeout(buildInstaMobileProfile, 700);
+})();
+      
