@@ -949,3 +949,23 @@
 
   setTimeout(() => applyLiveAppEffects(getPrefs()), 800);
 })();
+
+// INSTANT 0ms TOUCH OPENER FOR ☰ SETTINGS ICON
+(function () {
+  function triggerMasterSettings(e) {
+    const burger = e.target && e.target.closest("#igProfHamburgerBtn, #igTopMenuBtn, #igMenuDrawerBtn");
+    if (!burger) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const existingPage = document.getElementById("zyloopMasterSettingsPage");
+    if (existingPage) {
+      existingPage.style.display = "flex";
+      return;
+    }
+    burger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  }
+
+  document.addEventListener("touchstart", triggerMasterSettings, { capture: true, passive: false });
+  document.addEventListener("pointerdown", triggerMasterSettings, true);
+})();
