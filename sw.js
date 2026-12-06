@@ -1,4 +1,4 @@
-const CACHE_NAME = "zyloop-v10-unified";
+const CACHE_NAME = "zyloop-v11-final";
 const ASSETS = ["./", "./index.html", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
