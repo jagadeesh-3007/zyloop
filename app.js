@@ -3,7 +3,7 @@
 // ============================================================================
 
 // 1. PASTE YOUR FIREBASE KEYS FROM OLD main.js HERE FOR LIVE MULTI-PHONE SYNC:
-const FIREBASE_CONFIG = {
+const firebaseConfig = {
   apiKey: "AIzaSyBHrgjY-eXYv59d8V_S8YX5JdWCu0X0dTM",
   authDomain: "zyloop-app.firebaseapp.com",
   projectId: "zyloop-app",
