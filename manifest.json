@@ -10,27 +10,28 @@
   "theme_color": "#0b0d10",
   "icons": [
     {
-      "src": "logo.png",
-      "sizes": "192x192 512x512",
+      "src": "icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "New Post",
-      "short_name": "Post",
-      "url": "./index.html"
+      "purpose": "any"
     },
     {
-      "name": "Reels",
-      "short_name": "Reels",
-      "url": "./index.html"
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
-      "name": "Direct Messages",
-      "short_name": "Messages",
-      "url": "./index.html"
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
